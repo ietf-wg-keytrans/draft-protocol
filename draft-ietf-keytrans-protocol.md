@@ -124,7 +124,7 @@ format to ensure that the protocol's security properties are maintained.
 
 An optional value is encoded with a presence-signaling octet, followed by the
 value itself if present. When decoding, a presence octet with a value other than
-0 or 1 MUST be rejected as malformed.
+0 or 1 is rejected as malformed.
 
 ~~~ tls-presentation
 struct {
@@ -752,7 +752,7 @@ have been verified by the label owner (discussed in {{monitoring-the-tree}}).
 ## Maximum Lifetime
 
 A Transparency Log operator MAY define a maximum lifetime for log entries. If
-defined, it MUST be greater than zero and greater than the RMW. Whether a log
+defined, it must be greater than zero and greater than the RMW. Whether a log
 entry is expired is determined by subtracting the timestamp of the log entry in
 question from the timestamp of the rightmost log entry and checking if the
 result is greater than or equal to the defined duration.
@@ -824,7 +824,7 @@ time starting back at step 1.
       entries exist, terminate the search with an error indicating that the
       target version of the label is expired.
 
-      Clients MUST NOT accept a proof where the identified log entry is itself
+      Clients must not accept a proof where the identified log entry is itself
       the leftmost unexpired and distinguished log entry. Since the target
       version is not the greatest that exists in the log entry, it may not have
       been checked for correctness by the label owner.
@@ -853,7 +853,7 @@ that, when these new parent nodes are created, they're created correctly such
 that searches for the same versions of a label continue producing the same
 results.
 
-Label owners MUST monitor their labels regularly, ensuring that past versions of
+Label owners must monitor their labels regularly, ensuring that past versions of
 the label are still correctly represented in the log and that any new versions
 of the label are permissible, alerting the user if not.
 
@@ -861,7 +861,7 @@ If the Transparency Log is deployed in Contact Monitoring mode, then the users
 that looked up a label (either through a fixed-version or greatest-version
 search) are also sometimes required to monitor the label. Specifically, if a
 user looks up a label and the terminal log entry of their search is to the right
-of the rightmost distinguished log entry, the user MUST regularly monitor the
+of the rightmost distinguished log entry, the user must regularly monitor the
 label-version pair until its monitoring path intersects a distinguished log
 entry. That is, until a new distinguished log entry is established to its right
 and the two log entries are verified to be consistent. The purpose of this
@@ -975,7 +975,7 @@ on.
 
 Label owners initialize their state by providing the Transparency Log with a
 **starting position** corresponding to the log entry where they wish their
-ownership of the label to begin. This starting position MUST correspond to an
+ownership of the label to begin. This starting position must correspond to an
 unexpired distinguished log entry. Alternatively, label owners may omit the
 starting position to indicate that they wish to own the label from the start of
 the log's existence. The user then executes the following algorithm:
@@ -1074,7 +1074,7 @@ As discussed in {{ARCH}}, a label owner is the authoritative source for a
 label's contents and must either initiate all changes to the label's value
 themself or at least be informed of changes afterwards. This section describes
 the mechanism by which label owners ensure that new versions of a label are
-inserted correctly into the Transparency Log. Label owners MUST follow this
+inserted correctly into the Transparency Log. Label owners follow this
 process for every new version of a label that is created after their ownership
 begins, processing each new version of the label in the order they were created.
 
@@ -1518,7 +1518,7 @@ struct {
 ~~~
 
 The `value` field contains the same contents as `UpdateValue.value`. Users
-MUST successfully verify this signature before consuming `UpdateValue.value`.
+must successfully verify this signature before consuming `UpdateValue.value`.
 
 ## Commitment
 
@@ -1659,7 +1659,7 @@ that the user has retained the head of. When this happens, the portion of the
 batch proof that shows inclusion for the leaves in these subtrees will itself be
 sufficient to recompute the retained head values. This makes the retained values
 redundant for the purpose of computing the new root value, which could result in
-the retained values being disregarded in a naive implementation. Users MUST
+the retained values being disregarded in a naive implementation. Users
 verify that the computed value for the head of any such subtree matches the
 retained value to avoid accepting invalid proofs.
 
@@ -1787,8 +1787,8 @@ consumed from the queues so far:
   from a log entry's prefix tree, the next element of `prefix_proofs` is
   consumed and evaluated, producing a candidate prefix tree root hash that is
   remembered as belonging to that log entry. If multiple proofs are consumed
-  for the same log entry, users MUST verify that they all produce the same
-  root hash. If the log entry is one whose data the user retained, users MUST
+  for the same log entry, users verify that they all produce the same
+  root hash. If the log entry is one whose data the user retained, users
   verify that the produced root hash matches their retained prefix tree root
   hash for that log entry, due to the fact that the log entry will not be
   covered by `inclusion`.
@@ -1830,9 +1830,9 @@ frontier log entries whose timestamps were provided while updating the user's
 view of the tree, but from which the search did not require a binary ladder)
 and a non-empty `inclusion` field.
 
-Users processing a `CombinedTreeProof` MUST verify that the `timestamps`,
+Users processing a `CombinedTreeProof` verify that the `timestamps`,
 `prefix_proofs`, and `prefix_roots` fields contain exactly the expected number
-of entries -- no more and no less. Additionally, users MUST verify that the
+of entries -- no more and no less. Additionally, users verify that the
 timestamps explicitly included in `timestamps`, along with any retained
 timestamps, represent a monotonic series. That is, users verify that any given
 timestamp is greater than or equal to all observed timestamps to its left.
@@ -1943,7 +1943,7 @@ provided:
 The basic user operations are organized as a request-response protocol between a
 user and the Transparency Log.
 
-Users MUST retain the most recent `TreeHead` and `AuditorTreeHead` they've
+Users retain the most recent `TreeHead` and `AuditorTreeHead` they've
 successfully verified as part of any query response, and populate the `last`
 field of any subsequent query request with the `tree_size` of the last
 `TreeHead`. This ensures that all operations performed by the user return
@@ -2076,7 +2076,7 @@ these steps:
    described in {{full-tree-head-verification}}.
 
 While access control decisions generally belong solely to the application, users
-of a Transparency Log deployed in Contact Monitoring mode MUST be able to
+of a Transparency Log deployed in Contact Monitoring mode must be able to
 monitor versions of a label they previously looked up, even if they would no
 longer be allowed to make the same query. One simple way for a user to prove
 that they were previously allowed to look up a particular version of a label
@@ -2562,7 +2562,7 @@ To minimize the potential for issues caused by clock skew, users SHOULD support
 receiving a `CredentialUpdate` before they're capable of verifying it (due to
 not knowing the necessary distinguished log entry yet) by queueing it for later
 verification. If a user initially verifies a provisional credential and is
-unable to finally verify it before the credential expires, the user MUST attempt
+unable to finally verify it before the credential expires, the user can attempt
 to obtain and verify a `CredentialUpdate` from the Transparency Log directly.
 The user SHOULD attempt to fetch the `CredentialUpdate` over an anonymous
 channel, to preserve the anonymity of the sending user as much as possible. If
@@ -2646,7 +2646,7 @@ This structure also contains a `signed_version` field. If `values` is empty, the
 the Service Operator's signature over the first element of `values`.
 
 If `values` is non-empty and `signed_version` is greater than the next greatest
-version of the label to be created, the Manager MUST insert a sufficient number
+version of the label to be created, the Manager inserts a sufficient number
 of "dummy" entries into the Transparency Log's prefix tree such that the next
 greatest version of the label to be created is `signed_version`, before
 inserting the versions requested in the `ManagerUpdateRequest`. These dummy
@@ -2655,7 +2655,7 @@ commitment, serve the function of skipping the corresponding version counters.
 
 If `signed_version` is less than the next greatest version of the label to be
 created, this strongly indicates a serious bug in the Service Operator and the
-request MUST be rejected by the Manager.
+request is rejected by the Manager.
 
 ## Auditing
 
@@ -2666,7 +2666,7 @@ provided to users along with the responses to their queries.
 
 For each new log entry that the Service Operator adds to the log, it produces a
 corresponding `AuditorUpdate` structure and sends this to the Third-Party
-Auditor. The auditor MUST receive and successfully verify an `AuditorUpdate`
+Auditor. The auditor must receive and successfully verify an `AuditorUpdate`
 structure for a log entry before providing the Service Operator with an
 `AuditorTreeHead` structure whose `tree_size` field would include that log
 entry.
@@ -3132,7 +3132,7 @@ the Transparency Log.
 
 Similar to how the log entry maximum lifetime bounds the amount of state that
 the Transparency Log needs to maintain, the Reasonable Monitoring Window bounds
-how log users need to retain certain monitoring-related state. Importantly, the
+how long users need to retain certain monitoring-related state. Importantly, the
 log entry maximum lifetime, if defined, will always be greater than the RMW.
 This ensures that users are able to take advantage of the common reference
 points provided by distinguished log entries prior to the Transparency Log
