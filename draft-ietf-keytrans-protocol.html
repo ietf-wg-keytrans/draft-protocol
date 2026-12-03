@@ -22,13 +22,13 @@ timely manner.
 <!-- Generator version information:
   xml2rfc 3.35.0
     Python 3.14.10
-    ConfigArgParse 1.9.0
+    ConfigArgParse 1.10.1
     google-i18n-address 3.1.1
     intervaltree 3.2.1
     Jinja2 3.1.6
     lxml 6.1.1
     natsort 8.4.0
-    platformdirs 4.14.3
+    platformdirs 4.14.7
     pycountry 24.6.1
     PyYAML 6.0.3
     requests 2.33.1
@@ -1048,11 +1048,11 @@ svg {
 <thead><tr>
 <td class="left">Internet-Draft</td>
 <td class="center">Key Transparency Protocol</td>
-<td class="right">November 2026</td>
+<td class="right">December 2026</td>
 </tr></thead>
 <tfoot><tr>
 <td class="left">McMillion &amp; Linker</td>
-<td class="center">Expires 16 May 2027</td>
+<td class="center">Expires 6 June 2027</td>
 <td class="right">[Page]</td>
 </tr></tfoot>
 </table>
@@ -1065,12 +1065,12 @@ svg {
 <dd class="internet-draft">draft-ietf-keytrans-protocol-latest</dd>
 <dt class="label-published">Published:</dt>
 <dd class="published">
-<time datetime="2026-11-12" class="published">12 November 2026</time>
+<time datetime="2026-12-03" class="published">3 December 2026</time>
     </dd>
 <dt class="label-intended-status">Intended Status:</dt>
 <dd class="intended-status">Standards Track</dd>
 <dt class="label-expires">Expires:</dt>
-<dd class="expires"><time datetime="2027-05-16">16 May 2027</time></dd>
+<dd class="expires"><time datetime="2027-06-06">6 June 2027</time></dd>
 <dt class="label-authors">Authors:</dt>
 <dd class="authors">
 <div class="author">
@@ -1128,7 +1128,7 @@ timely manner.<a href="#section-abstract-1" class="pilcrow">¶</a></p>
         time. It is inappropriate to use Internet-Drafts as reference
         material or to cite them other than as "work in progress."<a href="#section-boilerplate.1-3" class="pilcrow">¶</a></p>
 <p id="section-boilerplate.1-4">
-        This Internet-Draft will expire on 16 May 2027.<a href="#section-boilerplate.1-4" class="pilcrow">¶</a></p>
+        This Internet-Draft will expire on 6 June 2027.<a href="#section-boilerplate.1-4" class="pilcrow">¶</a></p>
 </section>
 </div>
 <div id="copyright">
@@ -1448,7 +1448,7 @@ format to ensure that the protocol's security properties are maintained.<a href=
           </h4>
 <p id="section-2.1.1-1">An optional value is encoded with a presence-signaling octet, followed by the
 value itself if present. When decoding, a presence octet with a value other than
-0 or 1 <span class="bcp14">MUST</span> be rejected as malformed.<a href="#section-2.1.1-1" class="pilcrow">¶</a></p>
+0 or 1 is rejected as malformed.<a href="#section-2.1.1-1" class="pilcrow">¶</a></p>
 <div class="lang-tls-presentation sourcecode" id="section-2.1.1-2">
 <pre>
 struct {
@@ -1477,7 +1477,7 @@ represent the minimum and maximum possible lengths of the encoded vector <em>in
 bytes</em>. In this document, the <code>floor</code> and <code>ceiling</code> in this notation represent
 the minimum and maximum possible number of elements in the vector. As such, the
 number of bytes required to represent an encoded vector is equal to the size of
-the element type multipled by the indicated length.<a href="#section-2.1.2-2" class="pilcrow">¶</a></p>
+the element type multiplied by the indicated length.<a href="#section-2.1.2-2" class="pilcrow">¶</a></p>
 </section>
 </div>
 </section>
@@ -1512,7 +1512,7 @@ the intermediate and root values of the trees are given in
 <p id="section-3.1-1">Trees consist of <em>nodes</em>, which have a byte string as their <em>value</em>. A node is
 either a <em>leaf</em> if it has no children, or a <em>parent</em> if it has either a <em>left
 child</em> or a <em>right child</em>. A node is the <em>root</em> of a tree if it has no parents,
-and an <em>intermediate</em> if it has both children and parents. Nodes are <em>siblings</em>
+and an <em>intermediate</em> if it has both children and a parent. Nodes are <em>siblings</em>
 if they share the same parent.<a href="#section-3.1-1" class="pilcrow">¶</a></p>
 <p id="section-3.1-2">The <em>descendants</em> of a node are that node, its children, and the descendants of
 its children. A <em>subtree</em> of a tree is the tree given by the descendants of a
@@ -1977,7 +1977,7 @@ significantly higher throughput than they otherwise would be able to.<a href="#s
 <a href="#section-4" class="section-number selfRef">4. </a><a href="#name-updating-views-of-the-tree" class="section-name selfRef">Updating Views of the Tree</a>
       </h2>
 <p id="section-4-1">As users interact with the Transparency Log over time, they will see many
-different root hashes as the contents of the log changes. It's necessary for
+different root hashes as the content of the log changes. It's necessary for
 users to guarantee that the root hashes they observe are consistent with respect
 to two important properties:<a href="#section-4-1" class="pilcrow">¶</a></p>
 <ul class="normal">
@@ -1988,7 +1988,7 @@ A.<a href="#section-4-2.1.1" class="pilcrow">¶</a></p>
 </li>
         <li class="normal" id="section-4-2.2">
           <p id="section-4-2.2.1">All log entries in the range starting from the rightmost log entry of A and
-ending at the rightmost log entry of B, have monotonically increasing
+ending at the rightmost log entry of B have monotonically increasing
 timestamps.<a href="#section-4-2.2.1" class="pilcrow">¶</a></p>
 </li>
       </ul>
@@ -2151,14 +2151,23 @@ that two users with overlapping views of the tree will detect any violations.
 While retaining only the rightmost log entry's timestamp would be sufficient for
 this purpose, users retain all log entries along the frontier. The additional
 data is retained to make later parts of the protocol more efficient.<a href="#section-4.2-5" class="pilcrow">¶</a></p>
-<p id="section-4.2-6">The Transparency Log defines two durations: how far ahead and how far behind the
-current time the rightmost log entry's timestamp may be. Users verify this
-against their local clock at the time they receive the query response.<a href="#section-4.2-6" class="pilcrow">¶</a></p>
-<p id="section-4.2-7">For users that have never interacted with the Transparency Log before and don't
+<p id="section-4.2-6">For users that have never interacted with the Transparency Log before and don't
 have a previous tree head to advertise, the Transparency Log simply provides the
 log entries along the frontier. The user verifies that the timestamp of each is
-greater than or equal to the one prior, and that the rightmost timestamp is
-within the defined bounds of the user's local clock.<a href="#section-4.2-7" class="pilcrow">¶</a></p>
+greater than or equal to the one prior.<a href="#section-4.2-6" class="pilcrow">¶</a></p>
+<p id="section-4.2-7">The Transparency Log also defines two durations: how far ahead and how far
+behind the current time the rightmost log entry's timestamp may be. Users verify
+this against their local clock at the time they receive the query response,
+except in the case where the log has undergone an immediate migration (as
+described in <span><a href="https://datatracker.ietf.org/doc/html/draft-ietf-keytrans-architecture-12#section-5.2" class="relref">Section 5.2</a> of [<a href="#ARCH" class="cite xref">ARCH</a>]</span>).<a href="#section-4.2-7" class="pilcrow">¶</a></p>
+<p id="section-4.2-8">In the immediate migration case, users receive the Transparency Log's final tree
+head through a trustworthy channel and the Transparency Log permanently stops
+adding new log entries. The Transparency Log only remains online so that users
+can complete their monitoring of it, and users verify that any response from the
+Transparency Log matches the final tree head received from the trustworthy
+channel. Since no new entries are being added, the rightmost log entry's
+timestamp will eventually fall outside the defined bounds and, as a result,
+users no longer verify the freshness of the rightmost log entry.<a href="#section-4.2-8" class="pilcrow">¶</a></p>
 </section>
 </div>
 </section>
@@ -2362,11 +2371,11 @@ have been verified by the label owner (discussed in <a href="#monitoring-the-tre
 <a href="#section-7.1" class="section-number selfRef">7.1. </a><a href="#name-maximum-lifetime" class="section-name selfRef">Maximum Lifetime</a>
         </h3>
 <p id="section-7.1-1">A Transparency Log operator <span class="bcp14">MAY</span> define a maximum lifetime for log entries. If
-defined, it <span class="bcp14">MUST</span> be greater than zero and greater than the RMW. Whether a log
+defined, it must be greater than zero and greater than the RMW. Whether a log
 entry is expired is determined by subtracting the timestamp of the log entry in
 question from the timestamp of the rightmost log entry and checking if the
 result is greater than or equal to the defined duration.<a href="#section-7.1-1" class="pilcrow">¶</a></p>
-<p id="section-7.1-2">A user executing a search may arrive at an expired log entry by either of two
+<p id="section-7.1-2">A user executing a search may arrive at an expired log entry in one of two
 ways: The user may have inspected a log entry which is <strong>not</strong> expired and
 decided to recurse to the log entry's left child, which is expired.
 Alternatively, the root log entry might be expired, in which case the user
@@ -2448,7 +2457,7 @@ distinguished, and to the left of the identified log entry. If no such log
 entries exist, terminate the search with an error indicating that the
 target version of the label is expired.<a href="#section-7.2-2.6.2.2.1" class="pilcrow">¶</a></p>
 <p id="section-7.2-2.6.2.2.2">
-Clients <span class="bcp14">MUST NOT</span> accept a proof where the identified log entry is itself
+Clients must not accept a proof where the identified log entry is itself
 the leftmost unexpired and distinguished log entry. Since the target
 version is not the greatest that exists in the log entry, it may not have
 been checked for correctness by the label owner.<a href="#section-7.2-2.6.2.2.2" class="pilcrow">¶</a></p>
@@ -2485,14 +2494,14 @@ root may be created. The goal of monitoring a label is to efficiently ensure
 that, when these new parent nodes are created, they're created correctly such
 that searches for the same versions of a label continue producing the same
 results.<a href="#section-8-1" class="pilcrow">¶</a></p>
-<p id="section-8-2">Label owners <span class="bcp14">MUST</span> monitor their labels regularly, ensuring that past versions of
+<p id="section-8-2">Label owners must monitor their labels regularly, ensuring that past versions of
 the label are still correctly represented in the log and that any new versions
 of the label are permissible, alerting the user if not.<a href="#section-8-2" class="pilcrow">¶</a></p>
 <p id="section-8-3">If the Transparency Log is deployed in Contact Monitoring mode, then the users
 that looked up a label (either through a fixed-version or greatest-version
 search) are also sometimes required to monitor the label. Specifically, if a
 user looks up a label and the terminal log entry of their search is to the right
-of the rightmost distinguished log entry, the user <span class="bcp14">MUST</span> regularly monitor the
+of the rightmost distinguished log entry, the user must regularly monitor the
 label-version pair until its monitoring path intersects a distinguished log
 entry. That is, until a new distinguished log entry is established to its right
 and the two log entries are verified to be consistent. The purpose of this
@@ -2501,7 +2510,7 @@ by the Transparency Log before the label owner has had an opportunity to detect
 it.<a href="#section-8-3" class="pilcrow">¶</a></p>
 <p id="section-8-4">If the Transparency Log is deployed with a Third-Party Auditor or Third-Party
 Manager, this monitoring is unnecessary assuming that either the Service
-Operator or the Third Party are honest. However, the user <span class="bcp14">MAY</span> still perform it
+Operator or the Third Party is honest. However, the user <span class="bcp14">MAY</span> still perform it
 to detect collusion between the Service Operator and the Third Party.<a href="#section-8-4" class="pilcrow">¶</a></p>
 <p id="section-8-5">If a user looks up a label and the terminal log entry of their search is either
 a distinguished log entry or to the left of any distinguished log entry,
@@ -2517,7 +2526,7 @@ lifetime.<a href="#section-8-6" class="pilcrow">¶</a></p>
 <a href="#section-8.1" class="section-number selfRef">8.1. </a><a href="#name-binary-ladder-3" class="section-name selfRef">Binary Ladder</a>
         </h3>
 <p id="section-8.1-1">Similar to the algorithm for searching the tree, the algorithms for monitoring
-the tree requires a way to prove that the greatest version of a label stored in
+the tree require a way to prove that the greatest version of a label stored in
 a particular log entry's prefix tree is greater than or equal to a <strong>target
 version</strong>. The target version in this case is the version of the label that the
 user is monitoring. Unlike in a search though, users already know that the
@@ -2634,7 +2643,7 @@ on.<a href="#section-8.2-6" class="pilcrow">¶</a></p>
         </h3>
 <p id="section-8.3-1">Label owners initialize their state by providing the Transparency Log with a
 <strong>starting position</strong> corresponding to the log entry where they wish their
-ownership of the label to begin. This starting position <span class="bcp14">MUST</span> correspond to an
+ownership of the label to begin. This starting position must correspond to an
 unexpired distinguished log entry. Alternatively, label owners may omit the
 starting position to indicate that they wish to own the label from the start of
 the log's existence. The user then executes the following algorithm:<a href="#section-8.3-1" class="pilcrow">¶</a></p>
@@ -2755,7 +2764,7 @@ entries.<a href="#section-8.3-8" class="pilcrow">¶</a></p>
 label's contents and must either initiate all changes to the label's value
 themself or at least be informed of changes afterwards. This section describes
 the mechanism by which label owners ensure that new versions of a label are
-inserted correctly into the Transparency Log. Label owners <span class="bcp14">MUST</span> follow this
+inserted correctly into the Transparency Log. Label owners follow this
 process for every new version of a label that is created after their ownership
 begins, processing each new version of the label in the order they were created.<a href="#section-9-1" class="pilcrow">¶</a></p>
 <div id="update-algorithm">
@@ -2793,7 +2802,7 @@ each of these individual versions.<a href="#section-9.1-2.4.2.2.1" class="pilcro
 would be contained in a search binary ladder for the previous greatest
 version of the label, as the label owner is expected to already know these
 VRF outputs. If there was no previous greatest version of the label, omit
-only the version zero.<a href="#section-9.1-2.4.2.3.1" class="pilcrow">¶</a></p>
+only version zero.<a href="#section-9.1-2.4.2.3.1" class="pilcrow">¶</a></p>
 </li>
             </ul>
 </li>
@@ -2801,7 +2810,7 @@ only the version zero.<a href="#section-9.1-2.4.2.3.1" class="pilcrow">¶</a></p
 <p id="section-9.1-3">To ensure that the new versions of the label were inserted correctly, the label
 owner considers the Transparency Log as it existed at two points in time: The
 first is the <strong>previous tree</strong>, which is defined as the log tree up to but
-excluding the log entry where the new versions were added.  If the new versions
+excluding the log entry where the new versions were added. If the new versions
 of the label were added in log entry 0, the previous tree is empty. The second
 is the <strong>current tree</strong>, which is defined as the log tree as it is currently
 presented to the user, containing the new log entry and potentially other log
@@ -2959,8 +2968,8 @@ entries.<a href="#section-10.1-4" class="pilcrow">¶</a></p>
         <h3 id="name-detecting-forks">
 <a href="#section-10.2" class="section-number selfRef">10.2. </a><a href="#name-detecting-forks" class="section-name selfRef">Detecting Forks</a>
         </h3>
-<p id="section-10.2-1">As discussed in <span><a href="https://datatracker.ietf.org/doc/html/draft-ietf-keytrans-architecture-11#section-3.3" class="relref">Section 3.3</a> of [<a href="#ARCH" class="cite xref">ARCH</a>]</span>, two of the primary ways that a user can
-detect the existence of a fork is through either an anonymous channel, or some
+<p id="section-10.2-1">As discussed in <span><a href="https://datatracker.ietf.org/doc/html/draft-ietf-keytrans-architecture-12#section-3.4" class="relref">Section 3.4</a> of [<a href="#ARCH" class="cite xref">ARCH</a>]</span>, two of the primary ways that a user can
+detect the existence of a fork are through either an anonymous channel, or some
 form of direct peer-to-peer communication. Both of these approaches rely on
 exchanging root values of the log tree in a way where the Transparency Log can't
 reliably partition users.<a href="#section-10.2-1" class="pilcrow">¶</a></p>
@@ -3196,9 +3205,9 @@ struct {
 </pre><a href="#section-11.3-5" class="pilcrow">¶</a>
 </div>
 <p id="section-11.3-6">The <code>config</code> field contains the long-term configuration for the Transparency
-Log. The <code>timestamp</code> and <code>tree_size</code> fields match that of <code>AuditorTreeHead</code>. The
-<code>root</code> field contains the root value of the log tree when it had <code>tree_size</code>
-leaves.<a href="#section-11.3-6" class="pilcrow">¶</a></p>
+Log. The <code>timestamp</code> and <code>tree_size</code> fields match those of <code>AuditorTreeHead</code>.
+The <code>root</code> field contains the root value of the log tree when it had
+<code>tree_size</code> leaves.<a href="#section-11.3-6" class="pilcrow">¶</a></p>
 </section>
 </div>
 <div id="full-tree-head-verification">
@@ -3267,7 +3276,7 @@ in <a href="#auditor-tree-head-signature" class="auto internal xref">Section 11.
         </h3>
 <p id="section-11.5-1">The leaves of the prefix tree contain commitments which open to the value of a
 label-version pair, potentially with some additional information depending on
-the deployment mode of the Transparency Log. The contents of these commitments
+the deployment mode of the Transparency Log. The content of these commitments
 is serialized as an <code>UpdateValue</code> structure:<a href="#section-11.5-1" class="pilcrow">¶</a></p>
 <div class="lang-tls-presentation sourcecode" id="section-11.5-2">
 <pre>
@@ -3299,7 +3308,7 @@ struct {
 </pre><a href="#section-11.5-5" class="pilcrow">¶</a>
 </div>
 <p id="section-11.5-6">The <code>value</code> field contains the same contents as <code>UpdateValue.value</code>. Users
-<span class="bcp14">MUST</span> successfully verify this signature before consuming <code>UpdateValue.value</code>.<a href="#section-11.5-6" class="pilcrow">¶</a></p>
+must successfully verify this signature before consuming <code>UpdateValue.value</code>.<a href="#section-11.5-6" class="pilcrow">¶</a></p>
 </section>
 </div>
 <div id="commitment">
@@ -3330,7 +3339,7 @@ struct {
 <p id="section-11.6-5">The Transparency Log <span class="bcp14">MAY</span> generate <code>opening</code> in a non-random way, such as
 deriving it from a secret key, as long as the result is indistinguishable from
 random to other participants. The Transparency Log <span class="bcp14">SHOULD</span> ensure that individual
-<code>opening</code> values can later be deleted in a way where they can not feasibly be
+<code>opening</code> values can later be deleted in a way where they cannot feasibly be
 recovered. This preserves the Transparency Log's ability to delete certain
 information in compliance with privacy laws, discussed further in <span>[<a href="#ARCH" class="cite xref">ARCH</a>]</span>.<a href="#section-11.6-5" class="pilcrow">¶</a></p>
 </section>
@@ -3457,7 +3466,7 @@ struct {
 } InclusionProof;
 </pre><a href="#section-12.1-4" class="pilcrow">¶</a>
 </div>
-<p id="section-12.1-5">The contents of the <code>elements</code> array is in left-to-right order: if a node is
+<p id="section-12.1-5">The content of the <code>elements</code> array is in left-to-right order: if a node is
 present in the root's left subtree, then its value is listed before the values
 of any nodes in the root's right subtree, and so on recursively.<a href="#section-12.1-5" class="pilcrow">¶</a></p>
 <p id="section-12.1-6">Batching together inclusion and consistency proofs creates an edge case that
@@ -3467,7 +3476,7 @@ that the user has retained the head of. When this happens, the portion of the
 batch proof that shows inclusion for the leaves in these subtrees will itself be
 sufficient to recompute the retained head values. This makes the retained values
 redundant for the purpose of computing the new root value, which could result in
-the retained values being disregarded in a naive implementation. Users <span class="bcp14">MUST</span>
+the retained values being disregarded in a naive implementation. Users
 verify that the computed value for the head of any such subtree matches the
 retained value to avoid accepting invalid proofs.<a href="#section-12.1-6" class="pilcrow">¶</a></p>
 </section>
@@ -3521,7 +3530,7 @@ value was:<a href="#section-12.2-3" class="pilcrow">¶</a></p>
 </li>
           <li class="normal" id="section-12.2-4.2">
             <p id="section-12.2-4.2.1"><code>nonInclusionLeaf</code> for a leaf node not matching the requested search key. In
-this case, the terminal node is provided since it can not be inferred.<a href="#section-12.2-4.2.1" class="pilcrow">¶</a></p>
+this case, the terminal node is provided since it cannot be inferred.<a href="#section-12.2-4.2.1" class="pilcrow">¶</a></p>
 </li>
           <li class="normal" id="section-12.2-4.3">
             <p id="section-12.2-4.3.1"><code>nonInclusionParent</code> for the stand-in leaf of a parent node that lacks the
@@ -3536,7 +3545,7 @@ field contains the depth of the missing (stand-in) leaf node, not the depth of
 the parent.<a href="#section-12.2-5" class="pilcrow">¶</a></p>
 <p id="section-12.2-6">Each entry in the <code>results</code> array conveys the leaf node where a search
 terminated. The <code>elements</code> array consists of the fewest node values that can be
-hashed together with these leaves to produce the root. The contents of the
+hashed together with these leaves to produce the root. The content of the
 <code>elements</code> array is kept in left-to-right order: if a node is present in the
 root's left subtree, its value is listed before any values from nodes that are
 in the root's right subtree, and so on recursively. In the event that a node
@@ -3609,8 +3618,8 @@ present in <code>timestamps</code>; the retained values are used instead.<a href
 from a log entry's prefix tree, the next element of <code>prefix_proofs</code> is
 consumed and evaluated, producing a candidate prefix tree root hash that is
 remembered as belonging to that log entry. If multiple proofs are consumed
-for the same log entry, users <span class="bcp14">MUST</span> verify that they all produce the same
-root hash. If the log entry is one whose data the user retained, users <span class="bcp14">MUST</span>
+for the same log entry, users verify that they all produce the same
+root hash. If the log entry is one whose data the user retained, users
 verify that the produced root hash matches their retained prefix tree root
 hash for that log entry, due to the fact that the log entry will not be
 covered by <code>inclusion</code>.<a href="#section-12.3-7.3.1" class="pilcrow">¶</a></p>
@@ -3670,9 +3679,9 @@ returning user typically results in a non-empty <code>prefix_roots</code> field 
 frontier log entries whose timestamps were provided while updating the user's
 view of the tree, but from which the search did not require a binary ladder)
 and a non-empty <code>inclusion</code> field.<a href="#section-12.3-10" class="pilcrow">¶</a></p>
-<p id="section-12.3-11">Users processing a <code>CombinedTreeProof</code> <span class="bcp14">MUST</span> verify that the <code>timestamps</code>,
+<p id="section-12.3-11">Users processing a <code>CombinedTreeProof</code> verify that the <code>timestamps</code>,
 <code>prefix_proofs</code>, and <code>prefix_roots</code> fields contain exactly the expected number
-of entries -- no more and no less. Additionally, users <span class="bcp14">MUST</span> verify that the
+of entries -- no more and no less. Additionally, users verify that the
 timestamps explicitly included in <code>timestamps</code>, along with any retained
 timestamps, represent a monotonic series. That is, users verify that any given
 timestamp is greater than or equal to all observed timestamps to its left.<a href="#section-12.3-11" class="pilcrow">¶</a></p>
@@ -3864,7 +3873,7 @@ provided:<a href="#section-12.3.8-1" class="pilcrow">¶</a></p>
       </h2>
 <p id="section-13-1">The basic user operations are organized as a request-response protocol between a
 user and the Transparency Log.<a href="#section-13-1" class="pilcrow">¶</a></p>
-<p id="section-13-2">Users <span class="bcp14">MUST</span> retain the most recent <code>TreeHead</code> and <code>AuditorTreeHead</code> they've
+<p id="section-13-2">Users retain the most recent <code>TreeHead</code> and <code>AuditorTreeHead</code> they've
 successfully verified as part of any query response, and populate the <code>last</code>
 field of any subsequent query request with the <code>tree_size</code> of the last
 <code>TreeHead</code>. This ensures that all operations performed by the user return
@@ -4017,11 +4026,19 @@ described in <a href="#full-tree-head-verification" class="auto internal xref">S
 </li>
         </ol>
 <p id="section-13.2-7">While access control decisions generally belong solely to the application, users
-of a Transparency Log deployed in Contact Monitoring mode <span class="bcp14">MUST</span> be able to
+of a Transparency Log deployed in Contact Monitoring mode must be able to
 monitor versions of a label they previously looked up, even if they would no
 longer be allowed to make the same query. One simple way for a user to prove
 that they were previously allowed to look up a particular version of a label
 would be for them to provide the corresponding commitment opening.<a href="#section-13.2-7" class="pilcrow">¶</a></p>
+<p id="section-13.2-8">As discussed in <a href="#monitoring-the-tree" class="auto internal xref">Section 8</a>, users of a Transparency Log deployed
+with a Third-Party Auditor or Third-Party Manager may also choose to perform
+this monitoring, to detect collusion between the Service Operator and the Third
+Party (<span><a href="https://datatracker.ietf.org/doc/html/draft-ietf-keytrans-architecture-12#section-4" class="relref">Section 4</a> of [<a href="#ARCH" class="cite xref">ARCH</a>]</span> describes this as enabling a client-side "Contact
+Monitoring mode"). A Transparency Log deployed in one of these modes that wishes
+to support such users accepts <code>ContactMonitorRequest</code> structures in the same way
+as a Transparency Log deployed in Contact Monitoring mode, and the same
+constraint on access control applies.<a href="#section-13.2-8" class="pilcrow">¶</a></p>
 </section>
 </div>
 <div id="owner-initialization-1">
@@ -4113,7 +4130,7 @@ monitoring state.<a href="#section-13.4-1" class="pilcrow">¶</a></p>
 <div class="lang-tls-presentation sourcecode" id="section-13.4-2">
 <pre>
 struct {
-  optional &lt;uint64&gt; last;
+  optional&lt;uint64&gt; last;
 
   opaque label&lt;0..2^8-1&gt;;
   MonitorMapEntry entries&lt;0..2^8-1&gt;;
@@ -4143,7 +4160,7 @@ associated version of the label.<a href="#section-13.4-5.1.1" class="pilcrow">¶
           <li id="section-13.4-5.3">
             <p id="section-13.4-5.3.1">Verify that <code>greatest_version</code> is either absent, or less than or equal to the
 greatest version of the label. Verify that, if <code>start</code> is present and some
-version of the label existed at <code>start</code>, that <code>greatest_version</code> is present
+version of the label existed at <code>start</code>, <code>greatest_version</code> is present
 and greater than or equal to that version.<a href="#section-13.4-5.3.1" class="pilcrow">¶</a></p>
 </li>
         </ol>
@@ -4256,9 +4273,9 @@ same log entry.<a href="#section-13.5-10" class="pilcrow">¶</a></p>
 the label that were created in the log entry <code>position</code>, in ascending order by
 version, not including skipped versions. If <code>UpdateResponse.values</code> is
 non-empty, this indicates that <code>UpdateRequest.values</code> was disregarded by the
-Transparency Log. Inversely, if <code>UpdateResponse.values</code> is empty, this indicates
-that all of the new versions of the label in <code>UpdateRequest.values</code> were
-successfully created and no versions of the label other than the indicated
+Transparency Log. Conversely, if <code>UpdateResponse.values</code> is empty, this
+indicates that all of the new versions of the label in <code>UpdateRequest.values</code>
+were successfully created and no versions of the label other than the indicated
 number of skipped versions, followed by those in <code>UpdateRequest.values</code>, were
 created in the log entry <code>position</code>.<a href="#section-13.5-11" class="pilcrow">¶</a></p>
 <p id="section-13.5-12">The <code>info</code> field contains an <code>UpdateInfo</code> for each new and unskipped version of
@@ -4527,7 +4544,7 @@ users to accommodate reasonable delays in the distribution of newly issued
 distinguished log entries.<a href="#section-14.2-4" class="pilcrow">¶</a></p>
 <p id="section-14.2-5">Provisional credentials that pass initial verification are retained by the
 receiving user until the credential passes <em>final verification</em>. Final
-verification occurs through one of two ways:<a href="#section-14.2-5" class="pilcrow">¶</a></p>
+verification occurs in one of two ways:<a href="#section-14.2-5" class="pilcrow">¶</a></p>
 <p id="section-14.2-6">First, if the terminal log entry of the search in <code>Credential.search</code> is later
 determined to be distinguished, then the receiving user finally verifies the
 credential by:<a href="#section-14.2-6" class="pilcrow">¶</a></p>
@@ -4588,7 +4605,7 @@ purpose.<a href="#section-14.2-13" class="pilcrow">¶</a></p>
 receiving a <code>CredentialUpdate</code> before they're capable of verifying it (due to
 not knowing the necessary distinguished log entry yet) by queueing it for later
 verification. If a user initially verifies a provisional credential and is
-unable to finally verify it before the credential expires, the user <span class="bcp14">MUST</span> attempt
+unable to finally verify it before the credential expires, the user can attempt
 to obtain and verify a <code>CredentialUpdate</code> from the Transparency Log directly.
 The user <span class="bcp14">SHOULD</span> attempt to fetch the <code>CredentialUpdate</code> over an anonymous
 channel, to preserve the anonymity of the sending user as much as possible. If
@@ -4622,7 +4639,7 @@ accepting a view of the log that forked at any point prior to the log entry at
 <p id="section-14.2.1-4">When a <code>CredentialUpdate</code> is received, the proof it contains extends the view of
 the tree presented in the credential to a size of <code>distinguished+1</code>. Users are
 able to compare this with their locally retained view of the tree at that size,
-ensuring that neither this view nor the one presented in the credential are
+ensuring that neither this view nor the one presented in the credential is
 inconsistent with the other views received from the Transparency Log directly.<a href="#section-14.2.1-4" class="pilcrow">¶</a></p>
 </section>
 </div>
@@ -4648,7 +4665,7 @@ malicious results.<a href="#section-15-1" class="pilcrow">¶</a></p>
 <p id="section-15.1-1">With the Third-Party Management deployment mode, a third party is responsible
 for the majority of the work of storing and operating the Transparency Log. The
 Service Operator serves only to enforce access control, authorize the addition
-of new versions of labels, and prevent the creation of forks by the Third-Party
+of new versions of labels, and detect the creation of forks by the Third-Party
 Manager. Critically, the Service Operator is trusted to ensure that only one
 value for each version of a label is authorized.<a href="#section-15.1-1" class="pilcrow">¶</a></p>
 <p id="section-15.1-2">All user queries specified in <a href="#user-operations" class="auto internal xref">Section 13</a> are initially sent by users
@@ -4677,7 +4694,7 @@ each value, computed as described in <a href="#update-format" class="auto intern
 <code>signed_version</code> field contains the version that was used in the computation of
 the Service Operator's signature over the first element of <code>values</code>.<a href="#section-15.1-5" class="pilcrow">¶</a></p>
 <p id="section-15.1-6">If <code>values</code> is non-empty and <code>signed_version</code> is greater than the next greatest
-version of the label to be created, the Manager <span class="bcp14">MUST</span> insert a sufficient number
+version of the label to be created, the Manager inserts a sufficient number
 of "dummy" entries into the Transparency Log's prefix tree such that the next
 greatest version of the label to be created is <code>signed_version</code>, before
 inserting the versions requested in the <code>ManagerUpdateRequest</code>. These dummy
@@ -4685,7 +4702,7 @@ entries, which map the VRF output for each label-version pair to an all-zero
 commitment, serve the function of skipping the corresponding version counters.<a href="#section-15.1-6" class="pilcrow">¶</a></p>
 <p id="section-15.1-7">If <code>signed_version</code> is less than the next greatest version of the label to be
 created, this strongly indicates a serious bug in the Service Operator and the
-request <span class="bcp14">MUST</span> be rejected by the Manager.<a href="#section-15.1-7" class="pilcrow">¶</a></p>
+request is rejected by the Manager.<a href="#section-15.1-7" class="pilcrow">¶</a></p>
 </section>
 </div>
 <div id="auditing">
@@ -4693,13 +4710,13 @@ request <span class="bcp14">MUST</span> be rejected by the Manager.<a href="#sec
         <h3 id="name-auditing">
 <a href="#section-15.2" class="section-number selfRef">15.2. </a><a href="#name-auditing" class="section-name selfRef">Auditing</a>
         </h3>
-<p id="section-15.2-1">With the Third-party Auditing deployment mode, the Service Operator obtains
+<p id="section-15.2-1">With the Third-Party Auditing deployment mode, the Service Operator obtains
 signatures from a Third-Party Auditor attesting to the fact that the
 Service Operator is constructing the tree correctly. These signatures are
 provided to users along with the responses to their queries.<a href="#section-15.2-1" class="pilcrow">¶</a></p>
 <p id="section-15.2-2">For each new log entry that the Service Operator adds to the log, it produces a
 corresponding <code>AuditorUpdate</code> structure and sends this to the Third-Party
-Auditor. The auditor <span class="bcp14">MUST</span> receive and successfully verify an <code>AuditorUpdate</code>
+Auditor. The auditor must receive and successfully verify an <code>AuditorUpdate</code>
 structure for a log entry before providing the Service Operator with an
 <code>AuditorTreeHead</code> structure whose <code>tree_size</code> field would include that log
 entry.<a href="#section-15.2-2" class="pilcrow">¶</a></p>
@@ -4750,7 +4767,7 @@ by <code>vrf_output</code>, that the same <code>vrf_output</code> is not present
           <li id="section-15.2-8.3">
             <p id="section-15.2-8.3.1">For each element of <code>added</code> where the same VRF output is not in <code>removed</code>,
 verify that the <code>PrefixSearchResult</code> provided in <code>proof</code> has a <code>result_type</code>
-of <code>nonInclusionParent</code> or <code>nonInclusionLeaf</code><a href="#section-15.2-8.3.1" class="pilcrow">¶</a></p>
+of <code>nonInclusionParent</code> or <code>nonInclusionLeaf</code>.<a href="#section-15.2-8.3.1" class="pilcrow">¶</a></p>
 </li>
           <li id="section-15.2-8.4">
             <p id="section-15.2-8.4.1">Verify that the <code>PrefixSearchResult</code> provided in <code>proof</code> for each element of
@@ -4843,7 +4860,7 @@ authentication for both parties.<a href="#section-16-5" class="pilcrow">¶</a></
 and assignments are made via the Specification Required policy <span>[<a href="#RFC8126" class="cite xref">RFC8126</a>]</span>. See
 <a href="#de" class="auto internal xref">Section 17.2</a> for additional information about the KT Designated Experts (DEs).<a href="#section-17-3" class="pilcrow">¶</a></p>
 <p id="section-17-4">RFC EDITOR: Please replace XXXX throughout with the RFC number assigned to
-this document<a href="#section-17-4" class="pilcrow">¶</a></p>
+this document.<a href="#section-17-4" class="pilcrow">¶</a></p>
 <div id="kt-cipher-suites">
 <section id="section-17.1">
         <h3 id="name-kt-cipher-suites">
@@ -5014,7 +5031,7 @@ and IANA. Denials <span class="bcp14">SHOULD</span> include an explanation and, 
 as to how to make the request successful. Registration requests that are
 undetermined for a period longer than 21 days can be brought to the IESG's
 attention for resolution using the <a href="mailto:iesg@ietf.org">iesg@ietf.org</a> mailing list.<a href="#section-17.2-3" class="pilcrow">¶</a></p>
-<p id="section-17.2-4">Criteria that <span class="bcp14">SHOULD</span> be applied by the KT DEs includes determining whether the
+<p id="section-17.2-4">Criteria that <span class="bcp14">SHOULD</span> be applied by the KT DEs include determining whether the
 proposed registration duplicates existing functionality, whether it is likely to
 be of general applicability or useful only for a single application, and whether
 the registration description is clear.<a href="#section-17.2-4" class="pilcrow">¶</a></p>
@@ -5040,10 +5057,6 @@ a particular KT DE, that KT DE <span class="bcp14">SHOULD</span> defer to the ju
 <a href="#section-18.1" class="section-number selfRef">18.1. </a><a href="#name-normative-references" class="section-name selfRef">Normative References</a>
         </h3>
 <dl class="references">
-<dt id="ARCH">[ARCH]</dt>
-        <dd>
-<span class="refAuthor">McMillion, B.</span>, <span class="refTitle">"Key Transparency Architecture"</span>, <span class="refContent">Work in Progress</span>, <span class="seriesInfo">Internet-Draft, draft-ietf-keytrans-architecture-11</span>, <time datetime="2026-11-01" class="refDate">1 November 2026</time>, <span>&lt;<a href="https://datatracker.ietf.org/doc/html/draft-ietf-keytrans-architecture-11">https://datatracker.ietf.org/doc/html/draft-ietf-keytrans-architecture-11</a>&gt;</span>. </dd>
-<dd class="break"></dd>
 <dt id="RFC2119">[RFC2119]</dt>
         <dd>
 <span class="refAuthor">Bradner, S.</span>, <span class="refTitle">"Key words for use in RFCs to Indicate Requirement Levels"</span>, <span class="seriesInfo">BCP 14</span>, <span class="seriesInfo">RFC 2119</span>, <span class="seriesInfo">DOI 10.17487/RFC2119</span>, <time datetime="1997-03" class="refDate">March 1997</time>, <span>&lt;<a href="https://www.rfc-editor.org/rfc/rfc2119">https://www.rfc-editor.org/rfc/rfc2119</a>&gt;</span>. </dd>
@@ -5098,8 +5111,12 @@ a particular KT DE, that KT DE <span class="bcp14">SHOULD</span> defer to the ju
 <span class="refAuthor">Hu, Y.</span>, <span class="refAuthor">Hooshmand, K.</span>, <span class="refAuthor">Kalidhindi, H.</span>, <span class="refAuthor">Yang, S. J.</span>, and <span class="refAuthor">R. A. Popa</span>, <span class="refTitle">"Merkle^2: A Low-Latency Transparency Log System"</span>, <time datetime="2021-04-08" class="refDate">8 April 2021</time>, <span>&lt;<a href="https://eprint.iacr.org/2021/453">https://eprint.iacr.org/2021/453</a>&gt;</span>. </dd>
 <dd class="break"></dd>
 <dt id="SHS">[SHS]</dt>
-      <dd>
+        <dd>
 <span class="refTitle">"Secure hash standard"</span>, <span class="refContent">National Institute of Standards and Technology (U.S.)</span>, <span class="seriesInfo">DOI 10.6028/nist.fips.180-4</span>, <time datetime="2015" class="refDate">2015</time>, <span>&lt;<a href="https://doi.org/10.6028/nist.fips.180-4">https://doi.org/10.6028/nist.fips.180-4</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+<dt id="ARCH">[ARCH]</dt>
+      <dd>
+<span class="refAuthor">McMillion, B.</span>, <span class="refTitle">"Key Transparency Architecture"</span>, <span class="refContent">Work in Progress</span>, <span class="seriesInfo">Internet-Draft, draft-ietf-keytrans-architecture-12</span>, <time datetime="2026-11-16" class="refDate">16 November 2026</time>, <span>&lt;<a href="https://datatracker.ietf.org/doc/html/draft-ietf-keytrans-architecture-12">https://datatracker.ietf.org/doc/html/draft-ietf-keytrans-architecture-12</a>&gt;</span>. </dd>
 <dd class="break"></dd>
 </dl>
 </section>
@@ -5346,7 +5363,7 @@ required to retain a logarithmic number of log entries that have passed their
 maximum lifetime, and aren't required to retain any versions of the prefix tree
 that have passed their maximum lifetime. This prevents the amount of storage
 that the Transparency Log needs from growing infinitely over time, which
-naturally allows the Transparency Log to remain operational much longer that it
+naturally allows the Transparency Log to remain operational much longer than it
 otherwise would be able to.<a href="#appendix-D-1" class="pilcrow">¶</a></p>
 <p id="appendix-D-2">The Reasonable Monitoring Window (RMW) is a similar but mandatory parameter
 defined by the Transparency Log, and represents the general frequency with which
@@ -5356,7 +5373,7 @@ log entries act as common reference points for all users in their monitoring of
 the Transparency Log.<a href="#appendix-D-2" class="pilcrow">¶</a></p>
 <p id="appendix-D-3">Similar to how the log entry maximum lifetime bounds the amount of state that
 the Transparency Log needs to maintain, the Reasonable Monitoring Window bounds
-how log users need to retain certain monitoring-related state. Importantly, the
+how long users need to retain certain monitoring-related state. Importantly, the
 log entry maximum lifetime, if defined, will always be greater than the RMW.
 This ensures that users are able to take advantage of the common reference
 points provided by distinguished log entries prior to the Transparency Log
@@ -5378,7 +5395,7 @@ log entry, since the rightmost log entry is never expired by definition.<a href=
 has a right child. Say that <code>T_i</code> is the timestamp of the rightmost
 distinguished log entry and that <code>T_rightmost</code> is the timestamp of the rightmost
 log entry. The right child of the rightmost distinguished log entry obviously
-can not itself be distinguished. Through the algorithm in
+cannot itself be distinguished. Through the algorithm in
 <a href="#reasonable-monitoring-window" class="auto internal xref">Section 6.1</a>, this corresponds to the statement that
 <code>T_rightmost - T_i &lt; RMW</code>. Since we know by definition that the RMW is less than
 the log entry maximum lifetime, or that <code>RMW &lt; ML</code>, this directly implies that
@@ -5400,7 +5417,7 @@ log entry established to the right of the monitored log entry. Equivalently, the
 claim is that the algorithm terminates within a bounded amount of time, being
 roughly the RMW.<a href="#appendix-D-9" class="pilcrow">¶</a></p>
 <p id="appendix-D-10">Assume we know the position of the first distinguished log entry established to
-the right of the monitored log entry. Then one of the following cases apply:<a href="#appendix-D-10" class="pilcrow">¶</a></p>
+the right of the monitored log entry. Then one of the following cases applies:<a href="#appendix-D-10" class="pilcrow">¶</a></p>
 <ul class="normal">
 <li class="normal" id="appendix-D-11.1">
           <p id="appendix-D-11.1.1"><strong>Case 1:</strong> The monitored log entry is in the left subtree of the
@@ -5409,17 +5426,17 @@ true by definition.<a href="#appendix-D-11.1.1" class="pilcrow">¶</a></p>
 </li>
         <li class="normal" id="appendix-D-11.2">
           <p id="appendix-D-11.2.1"><strong>Case 2:</strong> The distinguished log entry is in the right subtree of the
-monitored log entry. Recalling that if a log entry is distinguished then it's
+monitored log entry. Recalling that if a log entry is distinguished then its
 parent is also always distinguished, then in this case the monitored log entry
 is now itself distinguished. In this case, the Contact Monitoring algorithm
 removes the version of the label from monitoring without further inspection.<a href="#appendix-D-11.2.1" class="pilcrow">¶</a></p>
 </li>
         <li class="normal" id="appendix-D-11.3">
-          <p id="appendix-D-11.3.1"><strong>Case 3:</strong> Neither of the above cases apply. In this case, there is a
+          <p id="appendix-D-11.3.1"><strong>Case 3:</strong> Neither of the above cases applies. In this case, there is a
 "middle" log entry where the monitored log entry is in its left subtree and
 the distinguished log entry is in its right subtree. Because the middle log
 entry is a parent of the distinguished log entry, it must be distinguished as
-well. This is a contradiction, since the distinguished log entry can not be
+well. This is a contradiction, since the distinguished log entry cannot be
 the "first" distinguished log entry if the middle log entry is distinguished
 and to its left.<a href="#appendix-D-11.3.1" class="pilcrow">¶</a></p>
 </li>
@@ -5439,7 +5456,7 @@ timestamp in this range. Since the RMW is less than the log entry maximum
 lifetime, no log entry in this range can be expired.<a href="#appendix-D-13" class="pilcrow">¶</a></p>
 <p id="appendix-D-14">However, clock skew is permitted by the protocol, configurable by the
 <code>max_ahead</code> and <code>max_behind</code> parameters, and some degree of service outages
-are generally unavoidable. The maximum lifetime parameter needs to be set with
+is generally unavoidable. The maximum lifetime parameter needs to be set with
 sufficient allowance for both of these eventualities.<a href="#appendix-D-14" class="pilcrow">¶</a></p>
 </section>
 </div>
