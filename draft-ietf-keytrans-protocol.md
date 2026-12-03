@@ -102,7 +102,7 @@ public keys have been associated with their account, indicating a potential
 compromise.
 
 More detailed information about the protocol participants and the ways the
-protocol can be deployed can be found in {{!ARCH=I-D.ietf-keytrans-architecture}}.
+protocol can be deployed can be found in {{?ARCH=I-D.ietf-keytrans-architecture}}.
 
 # Conventions and Definitions
 
@@ -149,7 +149,7 @@ represent the minimum and maximum possible lengths of the encoded vector *in
 bytes*. In this document, the `floor` and `ceiling` in this notation represent
 the minimum and maximum possible number of elements in the vector. As such, the
 number of bytes required to represent an encoded vector is equal to the size of
-the element type multipled by the indicated length.
+the element type multiplied by the indicated length.
 
 
 # Tree Construction
@@ -177,7 +177,7 @@ the intermediate and root values of the trees are given in
 Trees consist of *nodes*, which have a byte string as their *value*. A node is
 either a *leaf* if it has no children, or a *parent* if it has either a *left
 child* or a *right child*. A node is the *root* of a tree if it has no parents,
-and an *intermediate* if it has both children and parents. Nodes are *siblings*
+and an *intermediate* if it has both children and a parent. Nodes are *siblings*
 if they share the same parent.
 
 The *descendants* of a node are that node, its children, and the descendants of
@@ -455,7 +455,7 @@ significantly higher throughput than they otherwise would be able to.
 # Updating Views of the Tree
 
 As users interact with the Transparency Log over time, they will see many
-different root hashes as the contents of the log changes. It's necessary for
+different root hashes as the content of the log changes. It's necessary for
 users to guarantee that the root hashes they observe are consistent with respect
 to two important properties:
 
@@ -463,7 +463,7 @@ to two important properties:
   same log entries as A with any new log entries added to the rightmost edge of
   A.
 - All log entries in the range starting from the rightmost log entry of A and
-  ending at the rightmost log entry of B, have monotonically increasing
+  ending at the rightmost log entry of B have monotonically increasing
   timestamps.
 
 The first property is necessary to ensure that the Transparency Log never
@@ -574,15 +574,25 @@ While retaining only the rightmost log entry's timestamp would be sufficient for
 this purpose, users retain all log entries along the frontier. The additional
 data is retained to make later parts of the protocol more efficient.
 
-The Transparency Log defines two durations: how far ahead and how far behind the
-current time the rightmost log entry's timestamp may be. Users verify this
-against their local clock at the time they receive the query response.
-
 For users that have never interacted with the Transparency Log before and don't
 have a previous tree head to advertise, the Transparency Log simply provides the
 log entries along the frontier. The user verifies that the timestamp of each is
-greater than or equal to the one prior, and that the rightmost timestamp is
-within the defined bounds of the user's local clock.
+greater than or equal to the one prior.
+
+The Transparency Log also defines two durations: how far ahead and how far
+behind the current time the rightmost log entry's timestamp may be. Users verify
+this against their local clock at the time they receive the query response,
+except in the case where the log has undergone an immediate migration (as
+described in {{Section 5.2 of ARCH}}).
+
+In the immediate migration case, users receive the Transparency Log's final tree
+head through a trustworthy channel and the Transparency Log permanently stops
+adding new log entries. The Transparency Log only remains online so that users
+can complete their monitoring of it, and users verify that any response from the
+Transparency Log matches the final tree head received from the trustworthy
+channel. Since no new entries are being added, the rightmost log entry's
+timestamp will eventually fall outside the defined bounds and, as a result,
+users no longer verify the freshness of the rightmost log entry.
 
 
 # Binary Ladder
@@ -757,7 +767,7 @@ entry is expired is determined by subtracting the timestamp of the log entry in
 question from the timestamp of the rightmost log entry and checking if the
 result is greater than or equal to the defined duration.
 
-A user executing a search may arrive at an expired log entry by either of two
+A user executing a search may arrive at an expired log entry in one of two
 ways: The user may have inspected a log entry which is **not** expired and
 decided to recurse to the log entry's left child, which is expired.
 Alternatively, the root log entry might be expired, in which case the user
@@ -871,7 +881,7 @@ it.
 
 If the Transparency Log is deployed with a Third-Party Auditor or Third-Party
 Manager, this monitoring is unnecessary assuming that either the Service
-Operator or the Third Party are honest. However, the user MAY still perform it
+Operator or the Third Party is honest. However, the user MAY still perform it
 to detect collusion between the Service Operator and the Third Party.
 
 If a user looks up a label and the terminal log entry of their search is either
@@ -887,7 +897,7 @@ lifetime.
 ## Binary Ladder
 
 Similar to the algorithm for searching the tree, the algorithms for monitoring
-the tree requires a way to prove that the greatest version of a label stored in
+the tree require a way to prove that the greatest version of a label stored in
 a particular log entry's prefix tree is greater than or equal to a **target
 version**. The target version in this case is the version of the label that the
 user is monitoring. Unlike in a search though, users already know that the
@@ -1097,12 +1107,12 @@ following:
     would be contained in a search binary ladder for the previous greatest
     version of the label, as the label owner is expected to already know these
     VRF outputs. If there was no previous greatest version of the label, omit
-    only the version zero.
+    only version zero.
 
 To ensure that the new versions of the label were inserted correctly, the label
 owner considers the Transparency Log as it existed at two points in time: The
 first is the **previous tree**, which is defined as the log tree up to but
-excluding the log entry where the new versions were added.  If the new versions
+excluding the log entry where the new versions were added. If the new versions
 of the label were added in log entry 0, the previous tree is empty. The second
 is the **current tree**, which is defined as the log tree as it is currently
 presented to the user, containing the new log entry and potentially other log
@@ -1231,8 +1241,8 @@ entries.
 
 ## Detecting Forks
 
-As discussed in {{Section 3.3 of ARCH}}, two of the primary ways that a user can
-detect the existence of a fork is through either an anonymous channel, or some
+As discussed in {{Section 3.4 of ARCH}}, two of the primary ways that a user can
+detect the existence of a fork are through either an anonymous channel, or some
 form of direct peer-to-peer communication. Both of these approaches rely on
 exchanging root values of the log tree in a way where the Transparency Log can't
 reliably partition users.
@@ -1434,9 +1444,9 @@ struct {
 ~~~
 
 The `config` field contains the long-term configuration for the Transparency
-Log. The `timestamp` and `tree_size` fields match that of `AuditorTreeHead`. The
-`root` field contains the root value of the log tree when it had `tree_size`
-leaves.
+Log. The `timestamp` and `tree_size` fields match those of `AuditorTreeHead`.
+The `root` field contains the root value of the log tree when it had
+`tree_size` leaves.
 
 ## Full Tree Head Verification
 
@@ -1485,7 +1495,7 @@ Users verify a `FullTreeHead` with the following steps:
 
 The leaves of the prefix tree contain commitments which open to the value of a
 label-version pair, potentially with some additional information depending on
-the deployment mode of the Transparency Log. The contents of these commitments
+the deployment mode of the Transparency Log. The content of these commitments
 is serialized as an `UpdateValue` structure:
 
 ~~~ tls-presentation
@@ -1545,7 +1555,7 @@ struct {
 The Transparency Log MAY generate `opening` in a non-random way, such as
 deriving it from a secret key, as long as the result is indistinguishable from
 random to other participants. The Transparency Log SHOULD ensure that individual
-`opening` values can later be deleted in a way where they can not feasibly be
+`opening` values can later be deleted in a way where they cannot feasibly be
 recovered. This preserves the Transparency Log's ability to delete certain
 information in compliance with privacy laws, discussed further in {{ARCH}}.
 
@@ -1648,7 +1658,7 @@ struct {
 } InclusionProof;
 ~~~
 
-The contents of the `elements` array is in left-to-right order: if a node is
+The content of the `elements` array is in left-to-right order: if a node is
 present in the root's left subtree, then its value is listed before the values
 of any nodes in the root's right subtree, and so on recursively.
 
@@ -1706,7 +1716,7 @@ value was:
 
 - `inclusion` for a leaf node matching the requested search key.
 - `nonInclusionLeaf` for a leaf node not matching the requested search key. In
-  this case, the terminal node is provided since it can not be inferred.
+  this case, the terminal node is provided since it cannot be inferred.
 - `nonInclusionParent` for the stand-in leaf of a parent node that lacks the
   desired child.
 
@@ -1719,7 +1729,7 @@ the parent.
 
 Each entry in the `results` array conveys the leaf node where a search
 terminated. The `elements` array consists of the fewest node values that can be
-hashed together with these leaves to produce the root. The contents of the
+hashed together with these leaves to produce the root. The content of the
 `elements` array is kept in left-to-right order: if a node is present in the
 root's left subtree, its value is listed before any values from nodes that are
 in the root's right subtree, and so on recursively. In the event that a node
@@ -2082,6 +2092,15 @@ longer be allowed to make the same query. One simple way for a user to prove
 that they were previously allowed to look up a particular version of a label
 would be for them to provide the corresponding commitment opening.
 
+As discussed in {{monitoring-the-tree}}, users of a Transparency Log deployed
+with a Third-Party Auditor or Third-Party Manager may also choose to perform
+this monitoring, to detect collusion between the Service Operator and the Third
+Party ({{Section 4 of ARCH}} describes this as enabling a client-side "Contact
+Monitoring mode"). A Transparency Log deployed in one of these modes that wishes
+to support such users accepts `ContactMonitorRequest` structures in the same way
+as a Transparency Log deployed in Contact Monitoring mode, and the same
+constraint on access control applies.
+
 ## Owner Initialization
 
 Users that wish to initialize their owner state for a label submit an
@@ -2157,7 +2176,7 @@ monitoring state.
 
 ~~~ tls-presentation
 struct {
-  optional <uint64> last;
+  optional<uint64> last;
 
   opaque label<0..2^8-1>;
   MonitorMapEntry entries<0..2^8-1>;
@@ -2183,7 +2202,7 @@ The Transparency Log verifies an `OwnerMonitorRequest` by following these steps:
 2. Verify that `start` is either absent, or less than the size of the tree.
 3. Verify that `greatest_version` is either absent, or less than or equal to the
    greatest version of the label. Verify that, if `start` is present and some
-   version of the label existed at `start`, that `greatest_version` is present
+   version of the label existed at `start`, `greatest_version` is present
    and greater than or equal to that version.
 
 In turn, the Transparency Log responds with an `OwnerMonitorResponse` structure:
@@ -2290,9 +2309,9 @@ If `greatest_version` was less than the current greatest version of the label,
 the label that were created in the log entry `position`, in ascending order by
 version, not including skipped versions. If `UpdateResponse.values` is
 non-empty, this indicates that `UpdateRequest.values` was disregarded by the
-Transparency Log. Inversely, if `UpdateResponse.values` is empty, this indicates
-that all of the new versions of the label in `UpdateRequest.values` were
-successfully created and no versions of the label other than the indicated
+Transparency Log. Conversely, if `UpdateResponse.values` is empty, this
+indicates that all of the new versions of the label in `UpdateRequest.values`
+were successfully created and no versions of the label other than the indicated
 number of skipped versions, followed by those in `UpdateRequest.values`, were
 created in the log entry `position`.
 
@@ -2506,7 +2525,7 @@ distinguished log entries.
 
 Provisional credentials that pass initial verification are retained by the
 receiving user until the credential passes *final verification*. Final
-verification occurs through one of two ways:
+verification occurs in one of two ways:
 
 First, if the terminal log entry of the search in `Credential.search` is later
 determined to be distinguished, then the receiving user finally verifies the
@@ -2597,7 +2616,7 @@ accepting a view of the log that forked at any point prior to the log entry at
 When a `CredentialUpdate` is received, the proof it contains extends the view of
 the tree presented in the credential to a size of `distinguished+1`. Users are
 able to compare this with their locally retained view of the tree at that size,
-ensuring that neither this view nor the one presented in the credential are
+ensuring that neither this view nor the one presented in the credential is
 inconsistent with the other views received from the Transparency Log directly.
 
 
@@ -2614,7 +2633,7 @@ malicious results.
 With the Third-Party Management deployment mode, a third party is responsible
 for the majority of the work of storing and operating the Transparency Log. The
 Service Operator serves only to enforce access control, authorize the addition
-of new versions of labels, and prevent the creation of forks by the Third-Party
+of new versions of labels, and detect the creation of forks by the Third-Party
 Manager. Critically, the Service Operator is trusted to ensure that only one
 value for each version of a label is authorized.
 
@@ -2659,7 +2678,7 @@ request is rejected by the Manager.
 
 ## Auditing
 
-With the Third-party Auditing deployment mode, the Service Operator obtains
+With the Third-Party Auditing deployment mode, the Service Operator obtains
 signatures from a Third-Party Auditor attesting to the fact that the
 Service Operator is constructing the tree correctly. These signatures are
 provided to users along with the responses to their queries.
@@ -2715,7 +2734,7 @@ An auditor processes a single `AuditorUpdate` by following these steps:
    `vrf_output` in `leaves` is also in `added` or `removed`.
 3. For each element of `added` where the same VRF output is not in `removed`,
    verify that the `PrefixSearchResult` provided in `proof` has a `result_type`
-   of `nonInclusionParent` or `nonInclusionLeaf`
+   of `nonInclusionParent` or `nonInclusionLeaf`.
 4. Verify that the `PrefixSearchResult` provided in `proof` for each element of
    `removed` and `leaves` has a `result_type` of `inclusion`.
 5. For each element of `removed`, verify that, with the addition of the new log
@@ -2791,7 +2810,7 @@ and assignments are made via the Specification Required policy {{!RFC8126}}. See
 {{de}} for additional information about the KT Designated Experts (DEs).
 
 RFC EDITOR: Please replace XXXX throughout with the RFC number assigned to
-this document
+this document.
 
 ## KT Cipher Suites
 
@@ -2887,7 +2906,7 @@ as to how to make the request successful. Registration requests that are
 undetermined for a period longer than 21 days can be brought to the IESG's
 attention for resolution using the <iesg@ietf.org> mailing list.
 
-Criteria that SHOULD be applied by the KT DEs includes determining whether the
+Criteria that SHOULD be applied by the KT DEs include determining whether the
 proposed registration duplicates existing functionality, whether it is likely to
 be of general applicability or useful only for a single application, and whether
 the registration description is clear.
@@ -3120,7 +3139,7 @@ required to retain a logarithmic number of log entries that have passed their
 maximum lifetime, and aren't required to retain any versions of the prefix tree
 that have passed their maximum lifetime. This prevents the amount of storage
 that the Transparency Log needs from growing infinitely over time, which
-naturally allows the Transparency Log to remain operational much longer that it
+naturally allows the Transparency Log to remain operational much longer than it
 otherwise would be able to.
 
 The Reasonable Monitoring Window (RMW) is a similar but mandatory parameter
@@ -3158,7 +3177,7 @@ If the rightmost distinguished log entry is not the rightmost log entry, then it
 has a right child. Say that `T_i` is the timestamp of the rightmost
 distinguished log entry and that `T_rightmost` is the timestamp of the rightmost
 log entry. The right child of the rightmost distinguished log entry obviously
-can not itself be distinguished. Through the algorithm in
+cannot itself be distinguished. Through the algorithm in
 {{reasonable-monitoring-window}}, this corresponds to the statement that
 `T_rightmost - T_i < RMW`. Since we know by definition that the RMW is less than
 the log entry maximum lifetime, or that `RMW < ML`, this directly implies that
@@ -3183,23 +3202,23 @@ claim is that the algorithm terminates within a bounded amount of time, being
 roughly the RMW.
 
 Assume we know the position of the first distinguished log entry established to
-the right of the monitored log entry. Then one of the following cases apply:
+the right of the monitored log entry. Then one of the following cases applies:
 
 - **Case 1:** The monitored log entry is in the left subtree of the
   distinguished log entry. In this case, the claim of this section is
   true by definition.
 
 - **Case 2:** The distinguished log entry is in the right subtree of the
-  monitored log entry. Recalling that if a log entry is distinguished then it's
+  monitored log entry. Recalling that if a log entry is distinguished then its
   parent is also always distinguished, then in this case the monitored log entry
   is now itself distinguished. In this case, the Contact Monitoring algorithm
   removes the version of the label from monitoring without further inspection.
 
-- **Case 3:** Neither of the above cases apply. In this case, there is a
+- **Case 3:** Neither of the above cases applies. In this case, there is a
   "middle" log entry where the monitored log entry is in its left subtree and
   the distinguished log entry is in its right subtree. Because the middle log
   entry is a parent of the distinguished log entry, it must be distinguished as
-  well. This is a contradiction, since the distinguished log entry can not be
+  well. This is a contradiction, since the distinguished log entry cannot be
   the "first" distinguished log entry if the middle log entry is distinguished
   and to its left.
 
@@ -3220,5 +3239,5 @@ lifetime, no log entry in this range can be expired.
 
 However, clock skew is permitted by the protocol, configurable by the
 `max_ahead` and `max_behind` parameters, and some degree of service outages
-are generally unavoidable. The maximum lifetime parameter needs to be set with
+is generally unavoidable. The maximum lifetime parameter needs to be set with
 sufficient allowance for both of these eventualities.
