@@ -580,10 +580,10 @@ log entries along the frontier. The user verifies that the timestamp of each is
 greater than or equal to the one prior.
 
 The Transparency Log also defines two durations: how far ahead and how far
-behind the current time the rightmost log entry's timestamp may be. Users verify
-this against their local clock at the time they receive the query response,
-except in the case where the log has undergone an immediate migration (as
-described in {{Section 5.2 of ARCH}}).
+behind the current time the rightmost log entry's timestamp may be. Users check
+this as described in {{full-tree-head-verification}}, except in the case where
+the log has undergone an immediate migration (as described in
+{{Section 5.2 of ARCH}}).
 
 In the immediate migration case, users receive the Transparency Log's final tree
 head through a trustworthy channel and the Transparency Log permanently stops
@@ -676,20 +676,28 @@ below, such that there is roughly one per every interval of the RMW:
 The algorithm is initialized with these parameters: the root node in the
 implicit binary search tree, the timestamp 0, and the timestamp of the rightmost
 log entry. Note that step 2 is specifically "less than" and not "less than or
-equal to"; this ensures correct behavior when the RMW is zero.
+equal to"; this ensures that every log entry is distinguished when the RMW is
+zero.
 
 This process for choosing distinguished log entries ensures that they are
-**regularly spaced**. Having irregularly spaced distinguished log entries risks
-either overwhelming label owners with a large number of them, or delaying
-consensus between users by having arbitrarily few. Distinguished log entries
-must reliably occur at roughly the same interval as the Reasonable Monitoring
-Window regardless of variations in how quickly new log entries are added.
+**regularly spaced**, in the sense that they reliably occur at roughly the same
+interval as the Reasonable Monitoring Window regardless of variations in how
+quickly new log entries are added. Having irregularly spaced distinguished log
+entries would risk either overwhelming label owners with a large number of them,
+or delaying consensus between users by having arbitrarily few.
 
-This process also ensures that distinguished log entries are **stable**. Once a
+This process also makes distinguished log entries **stable**: once a
 log entry is chosen to be distinguished, it will never stop being distinguished.
 This ensures that, if a user looks up a label and checks consistency with some
 distinguished log entry, this log entry can't later avoid inspection by the
 label owner by losing its distinguished status.
+
+In the case where the Transparency Log has undergone an immediate migration (see
+{{Section 5.2 of ARCH}}), all log entries on the log's frontier are additionally
+considered distinguished. This is intended to detect any potentially malicious
+versions of a label that were created after the rightmost distinguished log
+entry, as these versions wouldn't otherwise be able to be fully monitored before
+the log is shutdown.
 
 ## Binary Ladder {#search-binary-ladder}
 
@@ -777,8 +785,7 @@ Regardless of how the user arrived at the expired log entry, the user's next
 step is always to recurse to the log entry's right child (if one exists) without
 receiving a binary ladder. This allows the Transparency Log to prune large
 sections of the log tree and any versions of the prefix tree that are older
-than the defined maximum lifetime. Pruning is explained in more detail in
-{{ARCH}}.
+than the defined maximum lifetime. <!-- TODO: Clearer rules on retention -->
 
 ## Algorithm {#fv-algorithm}
 
@@ -1481,8 +1488,7 @@ more recent tree head is provided.
 Users verify a `FullTreeHead` with the following steps:
 
 1. If `head_type` is `same`, verify that the user advertised a previously
-   observed tree size and that the timestamp of the rightmost log entry of this
-   tree is still within the bounds set by `max_ahead` and `max_behind`.
+   observed tree size.
 2. If `head_type` is `updated`:
    1. If the user advertised a previously observed tree size, verify that
       `TreeHead.tree_size` is greater than the advertised tree size.
@@ -1490,6 +1496,11 @@ Users verify a `FullTreeHead` with the following steps:
       structure.
    3. If there is a Third-Party Auditor, verify `auditor_tree_head` as described
       in {{auditor-tree-head-signature}}.
+3. Verify that the timestamp of the rightmost log entry is within the bounds set
+   by `max_ahead` and `max_behind`, relative to the user's local clock at the
+   time the response is received (except as described in
+   {{update-view-algorithm}} for a Transparency Log that has undergone an
+   immediate migration).
 
 ## Update Format
 
@@ -2380,7 +2391,11 @@ struct {
 } DistinguishedRequest;
 ~~~
 
-In turn, the Transparency Log responds with a `DistinguishedResponse` structure:
+Users MUST ensure that, if the `DistinguishedRequest` is being sent over an
+anonymous channel, the values chosen for the `last` and `stop` fields are
+uncorrelated with the values used for requests over an authenticated channel.
+
+The Transparency Log responds with a `DistinguishedResponse` structure:
 
 ~~~ tls-presentation
 struct {
@@ -2398,6 +2413,7 @@ Users verify a `DistinguishedResponse` by following these steps:
    log tree.
 3. With the candidate root value for the tree, verify `FullTreeHead` as
    described in {{full-tree-head-verification}}.
+
 
 # Credentials
 
@@ -2584,9 +2600,14 @@ verification. If a user initially verifies a provisional credential and is
 unable to finally verify it before the credential expires, the user can attempt
 to obtain and verify a `CredentialUpdate` from the Transparency Log directly.
 The user SHOULD attempt to fetch the `CredentialUpdate` over an anonymous
-channel, to preserve the anonymity of the sending user as much as possible. If
-the user is still unable to obtain or verify a `CredentialUpdate` structure for
-a provisional credential, the credential SHOULD be reported to the user as
+channel, to preserve the anonymity of the sending user as much as possible. To
+prevent such requests from being used to guess which labels exist, the
+Transparency Log can require the user to provide the commitment opening from
+`Credential.opening`, which shows that the user received a credential for, or
+otherwise had access to, that version of the label without identifying the user.
+
+If the user is still unable to obtain or verify a `CredentialUpdate` structure
+for a provisional credential, the credential SHOULD be reported to the user as
 evidence of potential misbehavior by the Transparency Log.
 
 ### Detecting Forks
