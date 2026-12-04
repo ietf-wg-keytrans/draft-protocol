@@ -1089,7 +1089,7 @@ Table of Contents
            in the monitoring map is equal to or to the right of the
            owner's advertised start position, skip inspecting the final
            distinguished log entry.  This log entry will be inspected by
-           the algorithm in Section 8.3.
+           the algorithm in Section 8.3.2.
 
    3.  For each log entry in the computed list, from left to right:
 
@@ -1142,6 +1142,8 @@ Table of Contents
 
 8.3.  Owner Algorithm
 
+8.3.1.  Initialization
+
    Label owners initialize their state by providing the Transparency Log
    with a *starting position* corresponding to the log entry where they
    wish their ownership of the label to begin.  This starting position
@@ -1187,23 +1189,30 @@ Table of Contents
    label.  The label owner's state then reflects that no log entries
    have been verified and that no versions of the label are known.  The
    label owner processes every existing version of the label, starting
-   with the one created first, as described in Section 9.  This includes
-   versions that were created in log entry 0, which could not otherwise
-   be verified, since any starting position would correspond to a log
-   entry where the label already existed.
+   with the one created first, as described in Section 9.
+
+   Note that versions of the label that already exist at the starting
+   position are accepted as the label owner's initial state, rather than
+   being verified individually.  As a result, not providing a starting
+   position is the only way for a label owner to verify versions of the
+   label created in log entry 0.  Providing a starting position of 0
+   would accept those versions as given, and only versions created in
+   later log entries would be verified.
+
+8.3.2.  Monitoring
 
    Once the label owner has fully initialized their state, through the
-   algorithm above and by processing any remaining new versions, they
-   can begin regular monitoring.  The label owner advertises to the
-   Transparency Log the greatest version of the label that they're aware
-   of and the rightmost distinguished log entry that they've verified is
-   correct.  For a number of subsequent distinguished log entries, the
-   Transparency Log provides a binary ladder proving that no new
-   unexpected versions of the label exist.  If the label owner hasn't
-   verified any distinguished log entry, the Transparency Log starts
-   with the leftmost distinguished log entry that exists.  This is
-   described below as a recursive algorithm, starting with the root log
-   entry:
+   algorithm in Section 8.3.1 and by processing any remaining new
+   versions, they can begin regular monitoring.  The label owner
+   advertises to the Transparency Log the greatest version of the label
+   that they're aware of and the rightmost distinguished log entry that
+   they've verified is correct.  For a number of subsequent
+   distinguished log entries, the Transparency Log provides a binary
+   ladder proving that no new unexpected versions of the label exist.
+   If the label owner hasn't verified any distinguished log entry, the
+   Transparency Log starts with the leftmost distinguished log entry
+   that exists.  This is described below as a recursive algorithm,
+   starting with the root log entry:
 
    1.  If the current log entry is not distinguished, stop.
 
@@ -1249,6 +1258,36 @@ Table of Contents
    correctness, label owners use it in conjunction with the algorithm in
    Section 8.2 to ensure the correctness of updates that occur between
    distinguished log entries.
+
+8.3.3.  Termination
+
+   The Service Operator can terminate a user's ownership of a label as
+   of any log entry that meets these criteria:
+
+   *  The log entry is distinguished,
+
+   *  the log entry is to the right of the user's starting position, and
+
+   *  the log entry is to the right of any log entry from which the user
+      has processed an UpdateResponse.
+
+   This log entry is referred to as the user's *ending position*. How
+   the ending position is chosen and communicated to the user is left to
+   the application.  Once a user's ownership has been terminated, they
+   may complete their monitoring of it by:
+
+   1.  Processing each new version of the label that was created at or
+       before the ending position, as described in Section 9.
+
+   2.  Executing the algorithm in Section 8.3.2 until it reaches the
+       ending position, and the algorithm in Section 8.2 until it
+       terminates.
+
+   Since the ending position is a distinguished log entry, a subsequent
+   owner of the label may use it as their starting position.  This
+   ensures that every distinguished log entry is checked by one of the
+   two label owners, with no gap between the end of one user's ownership
+   and the start of the next.
 
 9.  Updating a Label
 
@@ -1344,7 +1383,7 @@ Table of Contents
 
        If all checks succeed, the label owner retains the position and
        new greatest version of the label for later verification with the
-       second algorithm of Section 8.3.
+       algorithm in Section 8.3.2.
 
    4.  If the log entry where the new versions were added is not
        distinguished in the current tree, obtain a PrefixProof from it
@@ -1364,13 +1403,13 @@ Table of Contents
        that all lookups result in an inclusion proof.
 
        If all checks succeed, the label owner retains the position and
-       new greatest version of the label for later verification with
-       Section 8.3.  The label owner additionally inserts a new entry
-       into their contact monitoring map, discussed in Section 8.2, that
-       maps the log entry to the new greatest version of the label.  Any
-       existing entries in the map for log entries that are in the
-       direct path of this one, to its right, and for a lesser or equal
-       version, are removed.
+       new greatest version of the label for later verification with the
+       algorithm in Section 8.3.2.  The label owner additionally inserts
+       a new entry into their contact monitoring map, discussed in
+       Section 8.2, that maps the log entry to the new greatest version
+       of the label.  Any existing entries in the map for log entries
+       that are in the direct path of this one, to its right, and for a
+       lesser or equal version, are removed.
 
    In essence, this algorithm has two phases.  The first phase is doing
    a greatest-version search in the previous tree.  This is necessary to
@@ -1380,7 +1419,7 @@ Table of Contents
    the non-malicious value.  The second phase is verifying how the new
    versions of the label were created in the claimed log entry.  This
    depends on whether the log entry is distinguished or not to minimize
-   redundant lookups with the second algorithm of Section 8.3.
+   redundant lookups with the algorithm in Section 8.3.2.
 
    Note that if a Third-Party Manager is present, desynchronization
    between the Service Operator and the Third-Party Manager can result
@@ -1395,7 +1434,7 @@ Table of Contents
    walk the most recently issued distinguished log entries.  One
    particular case where this is useful is in deployments that rely on
    credentials, explained further in Section 14.  It can also be helpful
-   for new label owners, running the first algorithm of Section 8.3, in
+   for new label owners, running the algorithm in Section 8.3.1, in
    deciding what they want their "starting" log entry to be.  And
    perhaps most importantly, walking the recent distinguished log
    entries gives users common reference points in the log tree and
@@ -2149,9 +2188,8 @@ Table of Contents
    *  The timestamp of each log entry on the path from the root to the
       user's requested starting position, if one was provided.
 
-   *  For each log entry in the list computed in the first algorithm of
-      Section 8.3, a PrefixProof corresponding to a search binary
-      ladder.
+   *  For each log entry in the list computed in Section 8.3.1, a
+      PrefixProof corresponding to a search binary ladder.
 
    The timestamps are provided to allow both the client and server to
    verify the precondition that the user's requested starting position
@@ -2164,11 +2202,11 @@ Table of Contents
    For a label owner to perform regular monitoring, the following is
    provided:
 
-   *  The timestamp for each log entry that causes the second algorithm
-      of Section 8.3 to recurse either left or right.
+   *  The timestamp for each log entry that causes the algorithm in
+      Section 8.3.2 to recurse either left or right.
 
-   *  For each log entry that reaches step 5 in the second algorithm of
-      Section 8.3, a PrefixProof corresponding to a search binary
+   *  For each log entry that reaches step 5 of the algorithm in
+      Section 8.3.2, a PrefixProof corresponding to a search binary
       ladder.
 
 12.3.7.  Updating a Label
@@ -2384,19 +2422,19 @@ Table of Contents
    } OwnerInitResponse;
 
    The greatest_versions field contains the greatest version of the
-   label that exists in each log entry computed in step 1 of the first
-   algorithm in Section 8.3, ending at the first log entry where the
+   label that exists in each log entry computed in step 1 of the
+   algorithm in Section 8.3.1, ending at the first log entry where the
    label doesn't exist.
 
    The binary_ladder field contains one entry for each version computed
-   in step 3 of the first algorithm in Section 8.3, in ascending order
-   by version.  If a version of the label exists as of the starting
+   in step 3 of the algorithm in Section 8.3.1, in ascending order by
+   version.  If a version of the label exists as of the starting
    position, the commitment to the label's value at that version is
    provided in the commitment field of the BinaryLadderStep.
 
    The init field contains the output of updating the user's view of the
-   tree to match TreeHead.tree_size followed by executing the first
-   algorithm in Section 8.3.
+   tree to match TreeHead.tree_size followed by executing the algorithm
+   in Section 8.3.1.
 
    Users verify an OwnerInitResponse by following these steps:
 
@@ -2411,8 +2449,7 @@ Table of Contents
        VRF output for each version of the label from the proofs in
        binary_ladder.
 
-   3.  Verify the proof in init as described in the first algorithm of
-       Section 8.3.
+   3.  Verify the proof in init as described in Section 8.3.1.
 
    4.  Compute a candidate root value for the tree from the proof in
        init.inclusion and any previously retained full subtrees of the
@@ -2479,12 +2516,12 @@ Table of Contents
 
    The monitor field contains the output of updating the user's view of
    the tree to match TreeHead.tree_size, followed by executing the
-   algorithm in Section 8.2, followed by executing the second algorithm
-   in Section 8.3.  Users verify an OwnerMonitorResponse by following
+   algorithm in Section 8.2, followed by executing the algorithm in
+   Section 8.3.2.  Users verify an OwnerMonitorResponse by following
    these steps:
 
-   1.  Verify the proof in monitor as described in Section 8.2 and the
-       second algorithm of Section 8.3.
+   1.  Verify the proof in monitor as described in Section 8.2 and
+       Section 8.3.2.
 
    2.  Compute a candidate root value for the tree from the proof in
        monitor.inclusion and any previously retained full subtrees of
@@ -2492,6 +2529,13 @@ Table of Contents
 
    3.  With the candidate root value for the tree, verify FullTreeHead
        as described in Section 11.4.
+
+   Users that previously owned a label continue to submit
+   OwnerMonitorRequest structures as usual to complete their monitoring
+   of it, as described in Section 8.3.3.  For such users, the
+   Transparency Log stops executing the algorithm in Section 8.3.2 at
+   the user's ending position, and rejects any subsequent
+   OwnerMonitorRequest from the user where start is the ending position.
 
 13.5.  Updating a Label
 
@@ -2607,7 +2651,7 @@ Table of Contents
        greatest version of the label was inserted.  If this is the first
        version inserted since the user became the label owner, verify
        that position is to the right of the starting position chosen in
-       Section 8.3.
+       Section 8.3.1.
 
    2.  If UpdateResponse.values is non-empty, verify that the length of
        info is equal to that of UpdateResponse.values.  Otherwise,
