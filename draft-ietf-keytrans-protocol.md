@@ -944,7 +944,7 @@ rightmost to leftmost log entry:
       Owner Monitoring operation, and the log entry in the monitoring map is
       equal to or to the right of the owner's advertised `start` position, skip
       inspecting the final distinguished log entry. This log entry will be
-      inspected by the algorithm in {{owner-algorithm}}.
+      inspected by the algorithm in {{owner-monitor-algorithm}}.
 
 3. For each log entry in the computed list, from left to right:
 
@@ -990,6 +990,8 @@ on.
 
 ## Owner Algorithm
 
+### Initialization {#owner-init-algorithm}
+
 Label owners initialize their state by providing the Transparency Log with a
 **starting position** corresponding to the log entry where they wish their
 ownership of the label to begin. This starting position must correspond to an
@@ -1032,20 +1034,27 @@ entries and only provides the VRF proof for version zero of the label. The label
 owner's state then reflects that no log entries have been verified and that no
 versions of the label are known. The label owner processes every existing
 version of the label, starting with the one created first, as described in
-{{updating-a-label}}. This includes versions that were created in log entry 0,
-which could not otherwise be verified, since any starting position would
-correspond to a log entry where the label already existed.
+{{updating-a-label}}.
+
+Note that versions of the label that already exist at the starting position are
+accepted as the label owner's initial state, rather than being verified
+individually. As a result, not providing a starting position is the only way for
+a label owner to verify versions of the label created in log entry 0. Providing
+a starting position of 0 would accept those versions as given, and only versions
+created in later log entries would be verified.
+
+### Monitoring {#owner-monitor-algorithm}
 
 Once the label owner has fully initialized their state, through the algorithm
-above and by processing any remaining new versions, they can begin regular
-monitoring. The label owner advertises to the Transparency Log the greatest
-version of the label that they're aware of and the rightmost distinguished log
-entry that they've verified is correct. For a number of subsequent distinguished
-log entries, the Transparency Log provides a binary ladder proving that no new
-unexpected versions of the label exist. If the label owner hasn't verified any
-distinguished log entry, the Transparency Log starts with the leftmost
-distinguished log entry that exists. This is described below as a recursive
-algorithm, starting with the root log entry:
+in {{owner-init-algorithm}} and by processing any remaining new versions, they
+can begin regular monitoring. The label owner advertises to the Transparency Log
+the greatest version of the label that they're aware of and the rightmost
+distinguished log entry that they've verified is correct. For a number of
+subsequent distinguished log entries, the Transparency Log provides a binary
+ladder proving that no new unexpected versions of the label exist. If the label
+owner hasn't verified any distinguished log entry, the Transparency Log starts
+with the leftmost distinguished log entry that exists. This is described below
+as a recursive algorithm, starting with the root log entry:
 
 1. If the current log entry is not distinguished, stop.
 
@@ -1084,6 +1093,32 @@ Since this algorithm checks only distinguished log entries for correctness,
 label owners use it in conjunction with the algorithm in {{contact-algorithm}}
 to ensure the correctness of updates that occur between distinguished log
 entries.
+
+### Termination {#owner-termination}
+
+The Service Operator can terminate a user's ownership of a label as of any log
+entry that meets these criteria:
+
+- The log entry is distinguished,
+- the log entry is to the right of the user's starting position, and
+- the log entry is to the right of any log entry from which the user has
+  processed an `UpdateResponse`.
+
+This log entry is referred to as the user's **ending position**. How the ending
+position is chosen and communicated to the user is left to the application. Once
+a user's ownership has been terminated, they may complete their monitoring of it
+by:
+
+1. Processing each new version of the label that was created at or before the
+   ending position, as described in {{updating-a-label}}.
+2. Executing the algorithm in {{owner-monitor-algorithm}} until it reaches the
+   ending position, and the algorithm in {{contact-algorithm}} until it
+   terminates.
+
+Since the ending position is a distinguished log entry, a subsequent owner of
+the label may use it as their starting position. This ensures that every
+distinguished log entry is checked by one of the two label owners, with no gap
+between the end of one user's ownership and the start of the next.
 
 # Updating a Label
 
@@ -1162,8 +1197,8 @@ entries to its right. Given this, the user executes the following algorithm:
    version. Verify that all lookups result in an inclusion proof.
 
    If all checks succeed, the label owner retains the position and new greatest
-   version of the label for later verification with the second algorithm of
-   {{owner-algorithm}}.
+   version of the label for later verification with the algorithm in
+   {{owner-monitor-algorithm}}.
 
 4. If the log entry where the new versions were added is not distinguished in
    the current tree, obtain a `PrefixProof` from it with lookups corresponding
@@ -1181,7 +1216,8 @@ entries to its right. Given this, the user executes the following algorithm:
    order by version. Verify that all lookups result in an inclusion proof.
 
    If all checks succeed, the label owner retains the position and new greatest
-   version of the label for later verification with {{owner-algorithm}}. The
+   version of the label for later verification with the algorithm in
+   {{owner-monitor-algorithm}}. The
    label owner additionally inserts a new entry into their contact monitoring
    map, discussed in {{contact-algorithm}}, that maps the log entry to the new
    greatest version of the label. Any existing entries in the map for log
@@ -1195,7 +1231,7 @@ label, later change the corresponding value to something non-malicious, and try
 to only inform the label owner of the non-malicious value. The second phase is
 verifying how the new versions of the label were created in the claimed log
 entry. This depends on whether the log entry is distinguished or not to minimize
-redundant lookups with the second algorithm of {{owner-algorithm}}.
+redundant lookups with the algorithm in {{owner-monitor-algorithm}}.
 
 Note that if a Third-Party Manager is present, desynchronization between the
 Service Operator and the Third-Party Manager can result in "skipped" versions
@@ -1210,11 +1246,11 @@ versions.
 There are many cases in KT where it can be useful to allow a user to walk the
 most recently issued distinguished log entries. One particular case where this
 is useful is in deployments that rely on credentials, explained further in
-{{credentials}}. It can also be helpful for new label owners, running the first
-algorithm of {{owner-algorithm}}, in deciding what they want their "starting"
-log entry to be. And perhaps most importantly, walking the recent distinguished
-log entries gives users common reference points in the log tree and allows them
-to verify that they aren't being shown a fork.
+{{credentials}}. It can also be helpful for new label owners, running the
+algorithm in {{owner-init-algorithm}}, in deciding what they want their
+"starting" log entry to be. And perhaps most importantly, walking the recent
+distinguished log entries gives users common reference points in the log tree
+and allows them to verify that they aren't being shown a fork.
 
 ## Algorithm {#distinguished-algorithm}
 
@@ -1551,8 +1587,8 @@ generates a random `Nc`-byte value called `opening` and computes:
 commitment = HMAC(Kc, CommitmentValue)
 ~~~
 
-where `Kc` is a string of bytes defined by the cipher suite and CommitmentValue
-is specified as:
+where `Kc` is a string of bytes defined by the cipher suite and
+`CommitmentValue` is specified as:
 
 ~~~ tls-presentation
 struct {
@@ -1919,8 +1955,8 @@ following is provided:
 
 - The timestamp of each log entry on the path from the root to the user's
   requested starting position, if one was provided.
-- For each log entry in the list computed in the first algorithm of
-  {{owner-algorithm}}, a `PrefixProof` corresponding to a search binary ladder.
+- For each log entry in the list computed in {{owner-init-algorithm}}, a
+  `PrefixProof` corresponding to a search binary ladder.
 
 The timestamps are provided to allow both the client and server to verify the
 precondition that the user's requested starting position is unexpired and
@@ -1931,10 +1967,11 @@ the output of updating the user's view of the tree.
 
 For a label owner to perform regular monitoring, the following is provided:
 
-- The timestamp for each log entry that causes the second algorithm of
-  {{owner-algorithm}} to recurse either left or right.
-- For each log entry that reaches step 5 in the second algorithm of
-  {{owner-algorithm}}, a `PrefixProof` corresponding to a search binary ladder.
+- The timestamp for each log entry that causes the algorithm in
+  {{owner-monitor-algorithm}} to recurse either left or right.
+- For each log entry that reaches step 5 of the algorithm in
+  {{owner-monitor-algorithm}}, a `PrefixProof` corresponding to a search binary
+  ladder.
 
 ### Updating a Label
 
@@ -1989,7 +2026,7 @@ struct {
 } SearchRequest;
 ~~~
 
-In turn, the Transparency Log responds with a SearchResponse structure:
+In turn, the Transparency Log responds with a `SearchResponse` structure:
 
 ~~~ tls-presentation
 struct {
@@ -2143,19 +2180,19 @@ struct {
 ~~~
 
 The `greatest_versions` field contains the greatest version of the label that
-exists in each log entry computed in step 1 of the first algorithm in
-{{owner-algorithm}}, ending at the first log entry where the label doesn't
+exists in each log entry computed in step 1 of the algorithm in
+{{owner-init-algorithm}}, ending at the first log entry where the label doesn't
 exist.
 
 The `binary_ladder` field contains one entry for each version computed in step 3
-of the first algorithm in {{owner-algorithm}}, in ascending order by version. If
+of the algorithm in {{owner-init-algorithm}}, in ascending order by version. If
 a version of the label exists as of the starting position, the commitment to the
 label's value at that version is provided in the `commitment` field of the
 `BinaryLadderStep`.
 
 The `init` field contains the output of updating the user's view of the tree to
-match `TreeHead.tree_size` followed by executing the first algorithm in
-{{owner-algorithm}}.
+match `TreeHead.tree_size` followed by executing the algorithm in
+{{owner-init-algorithm}}.
 
 Users verify an `OwnerInitResponse` by following these steps:
 
@@ -2167,8 +2204,7 @@ Users verify an `OwnerInitResponse` by following these steps:
    that the existence of a version does not require the existence of all lesser
    versions.) Compute the VRF output for each version of the label from the
    proofs in `binary_ladder`.
-3. Verify the proof in `init` as described in the first algorithm of
-   {{owner-algorithm}}.
+3. Verify the proof in `init` as described in {{owner-init-algorithm}}.
 4. Compute a candidate root value for the tree from the proof in
    `init.inclusion` and any previously retained full subtrees of the log tree.
 5. With the candidate root value for the tree, verify `FullTreeHead` as
@@ -2206,10 +2242,10 @@ the label that the label owner is aware of, if any.
 
 The Transparency Log verifies an `OwnerMonitorRequest` by following these steps:
 
-1. Verify that each MonitorMapEntry in `entries` is sorted in ascending order by
-   `position`, that no `position` or `version` is duplicate, and that `position`
-   always lies on the direct path of the first log entry to contain the
-   associated version of the label.
+1. Verify that each `MonitorMapEntry` in `entries` is sorted in ascending order
+   by `position`, that no `position` or `version` is duplicate, and that
+   `position` always lies on the direct path of the first log entry to contain
+   the associated version of the label.
 2. Verify that `start` is either absent, or less than the size of the tree.
 3. Verify that `greatest_version` is either absent, or less than or equal to the
    greatest version of the label. Verify that, if `start` is present and some
@@ -2227,17 +2263,24 @@ struct {
 
 The `monitor` field contains the output of updating the user's view of the tree
 to match `TreeHead.tree_size`, followed by executing the algorithm in
-{{contact-algorithm}}, followed by executing the second algorithm in
-{{owner-algorithm}}. Users verify an `OwnerMonitorResponse` by following these
-steps:
+{{contact-algorithm}}, followed by executing the algorithm in
+{{owner-monitor-algorithm}}. Users verify an `OwnerMonitorResponse` by
+following these steps:
 
-1. Verify the proof in `monitor` as described in {{contact-algorithm}} and the
-   second algorithm of {{owner-algorithm}}.
+1. Verify the proof in `monitor` as described in {{contact-algorithm}} and
+   {{owner-monitor-algorithm}}.
 2. Compute a candidate root value for the tree from the proof in
    `monitor.inclusion` and any previously retained full subtrees of the log
    tree.
 3. With the candidate root value for the tree, verify `FullTreeHead` as
    described in {{full-tree-head-verification}}.
+
+Users that previously owned a label continue to submit `OwnerMonitorRequest`
+structures as usual to complete their monitoring of it, as described in
+{{owner-termination}}. For such users, the Transparency Log stops executing the
+algorithm in {{owner-monitor-algorithm}} at the user's ending position, and
+rejects any subsequent `OwnerMonitorRequest` from the user where `start` is the
+ending position.
 
 ## Updating a Label
 
@@ -2340,7 +2383,7 @@ The `binary_ladder` field contains VRF proofs for the versions specified in
 {{update-algorithm}} in ascending order by version. If a version of a label
 exists and is less than the user's advertised `greatest_version`, the commitment
 to the label's value at that version is provided in the `commitment` field of
-the BinaryLadderStep.
+the `BinaryLadderStep`.
 
 The `update` field contains the output of updating the user's view of the tree
 to match `TreeHead.tree_size`, followed by executing the algorithm in
@@ -2349,7 +2392,7 @@ to match `TreeHead.tree_size`, followed by executing the algorithm in
 1. Verify that `position` is to the right of where the previous greatest version
    of the label was inserted. If this is the first version inserted since the
    user became the label owner, verify that `position` is to the right of the
-   starting position chosen in {{owner-algorithm}}.
+   starting position chosen in {{owner-init-algorithm}}.
 2. If `UpdateResponse.values` is non-empty, verify that the length of `info` is
    equal to that of `UpdateResponse.values`. Otherwise, verify that the length
    of `info` is equal to that of `UpdateRequest.values`. Regardless, verify that
