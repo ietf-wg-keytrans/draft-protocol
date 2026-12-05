@@ -5,7 +5,7 @@
 KEYTRANS Working Group                                      B. McMillion
 Internet-Draft                                                          
 Intended status: Standards Track                               F. Linker
-Expires: 7 June 2027                                     4 December 2026
+Expires: 8 June 2027                                     5 December 2026
 
 
                        Key Transparency Protocol
@@ -54,7 +54,7 @@ Status of This Memo
    time.  It is inappropriate to use Internet-Drafts as reference
    material or to cite them other than as "work in progress."
 
-   This Internet-Draft will expire on 7 June 2027.
+   This Internet-Draft will expire on 8 June 2027.
 
 Copyright Notice
 
@@ -172,48 +172,12 @@ Table of Contents
 
 2.1.  Presentation Language
 
-   This document uses the TLS presentation language [RFC8446] to
-   describe the structure of protocol messages, but does not require the
-   use of a specific transport protocol.  As such, implementations do
-   not necessarily need to transmit messages according to the TLS format
-   and can choose whichever encoding method best suits their
-   application.  However, it is RECOMMENDED that implementations
-   transmit, or be able to transmit, messages in their TLS format to
-   facilitate interoperability.  Regardless of the format that messages
-   are transmitted in, cryptographic computations MUST be done with the
-   TLS presentation language format to ensure that the protocol's
-   security properties are maintained.
-
-2.1.1.  Optional Values
-
-   An optional value is encoded with a presence-signaling octet,
-   followed by the value itself if present.  When decoding, a presence
-   octet with a value other than 0 or 1 is rejected as malformed.
-
-   struct {
-       uint8 present;
-       select (present) {
-           case 0: struct{};
-           case 1: T value;
-       };
-   } optional<T>;
-
-2.1.2.  Variable-Length Vectors
-
-   Variable-length vectors are defined by specifying a subrange of legal
-   lengths, inclusively, using the notation <floor..ceiling>.  When
-   these are encoded, the actual length precedes the vector's contents
-   in the byte stream.  The length will be in the form of a number
-   consuming as many bytes as required to hold the vector's specified
-   maximum length.
-
-   In Section 3.4 of [RFC8446], the floor and ceiling in this notation
-   represent the minimum and maximum possible lengths of the encoded
-   vector _in bytes_. In this document, the floor and ceiling in this
-   notation represent the minimum and maximum possible number of
-   elements in the vector.  As such, the number of bytes required to
-   represent an encoded vector is equal to the size of the element type
-   multiplied by the indicated length.
+   This document uses the presentation language and encoding format
+   defined in Section 2.1 of [RFC9420] to describe the structure of
+   protocol messages.  As in [RFC9420], the optional<T> notation is used
+   to denote an optional value, and the <V> notation is used to denote a
+   variable-length vector whose length in bytes is encoded as a
+   variable-size integer.
 
 3.  Tree Construction
 
@@ -1508,7 +1472,7 @@ Table of Contents
    provide non-repudiable evidence of misbehavior if detected.
 
    struct {
-     HashValue heads<0..2^8-1>;
+     HashValue heads<V>;
    } DistinguishedHead;
 
    The list of root values determined from the authenticated channel,
@@ -1571,7 +1535,7 @@ Table of Contents
 
    struct {
      uint64 tree_size;
-     opaque signature<0..2^16-1>;
+     opaque signature<V>;
    } TreeHead;
 
    where tree_size is the number of log entries.  If the Transparency
@@ -1594,16 +1558,16 @@ Table of Contents
    struct {
      CipherSuite ciphersuite;
      DeploymentMode mode;
-     opaque signature_public_key<0..2^16-1>;
-     opaque vrf_public_key<0..2^16-1>;
+     opaque signature_public_key<V>;
+     opaque vrf_public_key<V>;
 
      select (Configuration.mode) {
        case thirdPartyManagement:
-         opaque leaf_public_key<0..2^16-1>;
+         opaque leaf_public_key<V>;
        case thirdPartyAuditing:
          uint64 max_auditor_lag;
          uint64 auditor_start_pos;
-         opaque auditor_public_key<0..2^16-1>;
+         opaque auditor_public_key<V>;
      };
 
      uint64 max_ahead;
@@ -1662,7 +1626,7 @@ Table of Contents
    struct {
      uint64 timestamp;
      uint64 tree_size;
-     opaque signature<0..2^16-1>;
+     opaque signature<V>;
    } AuditorTreeHead;
 
    Users verify an AuditorTreeHead with the following steps:
@@ -1758,12 +1722,12 @@ Table of Contents
    struct {
      select (Configuration.mode) {
        case thirdPartyManagement:
-         opaque signature<0..2^16-1>;
+         opaque signature<V>;
      };
    } UpdateSuffix;
 
    struct {
-     opaque value<0..2^32-1>;
+     opaque value<V>;
      UpdateSuffix suffix;
    } UpdateValue;
 
@@ -1776,9 +1740,9 @@ Table of Contents
 
    struct {
      Configuration config;
-     opaque label<0..2^8-1>;
+     opaque label<V>;
      uint32 version;
-     opaque value<0..2^32-1>;
+     opaque value<V>;
    } UpdateTBS;
 
    The value field contains the same contents as UpdateValue.value.
@@ -1799,7 +1763,7 @@ Table of Contents
 
    struct {
      opaque opening[Nc];
-     opaque label<0..2^8-1>;
+     opaque label<V>;
      uint32 version;
      UpdateValue update;
    } CommitmentValue;
@@ -1821,7 +1785,7 @@ Table of Contents
    on the combined label and version:
 
    struct {
-     opaque label<0..2^8-1>;
+     opaque label<V>;
      uint32 version;
    } VrfInput;
 
@@ -1903,7 +1867,7 @@ Table of Contents
    opaque HashValue[Hash.Nh];
 
    struct {
-     HashValue elements<0..2^16-1>;
+     HashValue elements<V>;
    } InclusionProof;
 
    The content of the elements array is in left-to-right order: if a
@@ -1952,8 +1916,8 @@ Table of Contents
    } PrefixSearchResult;
 
    struct {
-     PrefixSearchResult results<0..2^32-1>;
-     HashValue elements<0..2^32-1>;
+     PrefixSearchResult results<V>;
+     HashValue elements<V>;
    } PrefixProof;
 
    The results field contains the search result for each search key,
@@ -2011,9 +1975,9 @@ Table of Contents
    Proofs are encoded as follows:
 
    struct {
-     uint64 timestamps<0..2^8-1>;
-     PrefixProof prefix_proofs<0..2^8-1>;
-     HashValue prefix_roots<0..2^8-1>;
+     uint64 timestamps<V>;
+     PrefixProof prefix_proofs<V>;
+     HashValue prefix_roots<V>;
 
      InclusionProof inclusion;
    } CombinedTreeProof;
@@ -2257,7 +2221,7 @@ Table of Contents
    struct {
      optional<uint64> last;
 
-     opaque label<0..2^8-1>;
+     opaque label<V>;
      optional<uint32> version;
    } SearchRequest;
 
@@ -2279,7 +2243,7 @@ Table of Contents
      opaque opening[Nc];
      UpdateValue value;
 
-     BinaryLadderStep binary_ladder<0..2^8-1>;
+     BinaryLadderStep binary_ladder<V>;
      CombinedTreeProof search;
    } SearchResponse;
 
@@ -2346,8 +2310,8 @@ Table of Contents
    struct {
      optional<uint64> last;
 
-     opaque label<0..2^8-1>;
-     MonitorMapEntry entries<0..2^8-1>;
+     opaque label<V>;
+     MonitorMapEntry entries<V>;
    } ContactMonitorRequest;
 
    The Transparency Log verifies that each MonitorMapEntry in entries is
@@ -2403,7 +2367,7 @@ Table of Contents
    struct {
      optional<uint64> last;
 
-     opaque label<0..2^8-1>;
+     opaque label<V>;
      optional<uint64> start;
    } OwnerInitRequest;
 
@@ -2416,8 +2380,8 @@ Table of Contents
    struct {
      FullTreeHead full_tree_head;
 
-     uint32 greatest_versions<0..2^8-1>;
-     BinaryLadderStep binary_ladder<0..2^16-1>;
+     uint32 greatest_versions<V>;
+     BinaryLadderStep binary_ladder<V>;
      CombinedTreeProof init;
    } OwnerInitResponse;
 
@@ -2473,8 +2437,8 @@ Table of Contents
    struct {
      optional<uint64> last;
 
-     opaque label<0..2^8-1>;
-     MonitorMapEntry entries<0..2^8-1>;
+     opaque label<V>;
+     MonitorMapEntry entries<V>;
      optional<uint64> start;
      optional<uint32> greatest_version;
    } OwnerMonitorRequest;
@@ -2544,15 +2508,15 @@ Table of Contents
    label and the new values to store.
 
    struct {
-     opaque value<0..2^32-1>;
+     opaque value<V>;
    } LabelValue;
 
    struct {
      optional<uint64> last;
 
-     opaque label<0..2^8-1>;
+     opaque label<V>;
      optional<uint32> greatest_version;
-     LabelValue values<0..2^8-1>;
+     LabelValue values<V>;
    } UpdateRequest;
 
    The greatest_version field contains the greatest version of the label
@@ -2595,10 +2559,10 @@ Table of Contents
        case thirdPartyManagement:
          uint32 skipped_versions;
      };
-     LabelValue values<0..2^8-1>;
-     UpdateInfo info<0..2^8-1>;
+     LabelValue values<V>;
+     UpdateInfo info<V>;
 
-     BinaryLadderStep binary_ladder<0..2^8-1>;
+     BinaryLadderStep binary_ladder<V>;
      CombinedTreeProof update;
    } UpdateResponse;
 
@@ -2747,12 +2711,12 @@ Table of Contents
    } CredentialType;
 
    struct {
-     opaque label<0..2^8-1>;
+     opaque label<V>;
 
      uint32 version;
      opaque opening[Nc];
      UpdateValue value;
-     BinaryLadderStep binary_ladder<0..2^8-1>;
+     BinaryLadderStep binary_ladder<V>;
 
      uint64 position;
      CredentialType credential_type;
@@ -3009,9 +2973,9 @@ Table of Contents
    struct {
      optional<uint64> last;
 
-     opaque label<0..2^8-1>;
+     opaque label<V>;
      optional<uint32> greatest_version;
-     UpdateValue values<0..2^8-1>;
+     UpdateValue values<V>;
 
      uint32 signed_version;
    } ManagerUpdateRequest;
@@ -3058,9 +3022,9 @@ Table of Contents
    struct {
      uint64 timestamp;
 
-     PrefixLeaf added<0..2^32-1>;
-     PrefixLeaf removed<0..2^32-1>;
-     PrefixLeaf leaves<0..2^32-1>;
+     PrefixLeaf added<V>;
+     PrefixLeaf removed<V>;
+     PrefixLeaf leaves<V>;
 
      PrefixProof proof;
    } AuditorUpdate;
@@ -3339,9 +3303,10 @@ Table of Contents
               2119 Key Words", BCP 14, RFC 8174, DOI 10.17487/RFC8174,
               May 2017, <https://www.rfc-editor.org/rfc/rfc8174>.
 
-   [RFC8446]  Rescorla, E., "The Transport Layer Security (TLS) Protocol
-              Version 1.3", RFC 8446, DOI 10.17487/RFC8446, August 2018,
-              <https://www.rfc-editor.org/rfc/rfc8446>.
+   [RFC9420]  Barnes, R., Beurdouche, B., Robert, R., Millican, J.,
+              Omara, E., and K. Cohn-Gordon, "The Messaging Layer
+              Security (MLS) Protocol", RFC 9420, DOI 10.17487/RFC9420,
+              July 2023, <https://www.rfc-editor.org/rfc/rfc9420>.
 
    [RFC2104]  Krawczyk, H., Bellare, M., and R. Canetti, "HMAC: Keyed-
               Hashing for Message Authentication", RFC 2104,
