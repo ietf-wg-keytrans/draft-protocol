@@ -110,47 +110,11 @@ protocol can be deployed can be found in {{?ARCH=I-D.ietf-keytrans-architecture}
 
 ## Presentation Language
 
-This document uses the TLS presentation language {{!RFC8446}} to describe the
-structure of protocol messages, but does not require the use of a specific
-transport protocol. As such, implementations do not necessarily need to transmit
-messages according to the TLS format and can choose whichever encoding method
-best suits their application. However, it is RECOMMENDED that implementations
-transmit, or be able to transmit, messages in their TLS format to facilitate
-interoperability. Regardless of the format that messages are transmitted
-in, cryptographic computations MUST be done with the TLS presentation language
-format to ensure that the protocol's security properties are maintained.
-
-### Optional Values
-
-An optional value is encoded with a presence-signaling octet, followed by the
-value itself if present. When decoding, a presence octet with a value other than
-0 or 1 is rejected as malformed.
-
-~~~ tls-presentation
-struct {
-    uint8 present;
-    select (present) {
-        case 0: struct{};
-        case 1: T value;
-    };
-} optional<T>;
-~~~
-
-### Variable-Length Vectors
-
-Variable-length vectors are defined by specifying a subrange of legal lengths,
-inclusively, using the notation \<floor..ceiling\>.  When these are encoded, the
-actual length precedes the vector's contents in the byte stream.  The length
-will be in the form of a number consuming as many bytes as required to hold the
-vector's specified maximum length.
-
-In {{Section 3.4 of RFC8446}}, the `floor` and `ceiling` in this notation
-represent the minimum and maximum possible lengths of the encoded vector *in
-bytes*. In this document, the `floor` and `ceiling` in this notation represent
-the minimum and maximum possible number of elements in the vector. As such, the
-number of bytes required to represent an encoded vector is equal to the size of
-the element type multiplied by the indicated length.
-
+This document uses the presentation language and encoding format defined in
+{{Section 2.1 of !RFC9420}} to describe the structure of protocol messages. As
+in {{RFC9420}}, the `optional<T>` notation is used to denote an optional value,
+and the `<V>` notation is used to denote a variable-length vector whose length
+in bytes is encoded as a variable-size integer.
 
 # Tree Construction
 
@@ -1309,7 +1273,7 @@ would provide non-repudiable evidence of misbehavior if detected.
 
 ~~~ tls-presentation
 struct {
-  HashValue heads<0..2^8-1>;
+  HashValue heads<V>;
 } DistinguishedHead;
 ~~~
 
@@ -1370,7 +1334,7 @@ encoded as:
 ~~~ tls-presentation
 struct {
   uint64 tree_size;
-  opaque signature<0..2^16-1>;
+  opaque signature<V>;
 } TreeHead;
 ~~~
 
@@ -1394,16 +1358,16 @@ enum {
 struct {
   CipherSuite ciphersuite;
   DeploymentMode mode;
-  opaque signature_public_key<0..2^16-1>;
-  opaque vrf_public_key<0..2^16-1>;
+  opaque signature_public_key<V>;
+  opaque vrf_public_key<V>;
 
   select (Configuration.mode) {
     case thirdPartyManagement:
-      opaque leaf_public_key<0..2^16-1>;
+      opaque leaf_public_key<V>;
     case thirdPartyAuditing:
       uint64 max_auditor_lag;
       uint64 auditor_start_pos;
-      opaque auditor_public_key<0..2^16-1>;
+      opaque auditor_public_key<V>;
   };
 
   uint64 max_ahead;
@@ -1460,7 +1424,7 @@ structure:
 struct {
   uint64 timestamp;
   uint64 tree_size;
-  opaque signature<0..2^16-1>;
+  opaque signature<V>;
 } AuditorTreeHead;
 ~~~
 
@@ -1549,12 +1513,12 @@ is serialized as an `UpdateValue` structure:
 struct {
   select (Configuration.mode) {
     case thirdPartyManagement:
-      opaque signature<0..2^16-1>;
+      opaque signature<V>;
   };
 } UpdateSuffix;
 
 struct {
-  opaque value<0..2^32-1>;
+  opaque value<V>;
   UpdateSuffix suffix;
 } UpdateValue;
 ~~~
@@ -1568,9 +1532,9 @@ signature from the Service Operator, using the public key from
 ~~~ tls-presentation
 struct {
   Configuration config;
-  opaque label<0..2^8-1>;
+  opaque label<V>;
   uint32 version;
-  opaque value<0..2^32-1>;
+  opaque value<V>;
 } UpdateTBS;
 ~~~
 
@@ -1593,7 +1557,7 @@ where `Kc` is a string of bytes defined by the cipher suite and
 ~~~ tls-presentation
 struct {
   opaque opening[Nc];
-  opaque label<0..2^8-1>;
+  opaque label<V>;
   uint32 version;
   UpdateValue update;
 } CommitmentValue;
@@ -1615,7 +1579,7 @@ version:
 
 ~~~ tls-presentation
 struct {
-  opaque label<0..2^8-1>;
+  opaque label<V>;
   uint32 version;
 } VrfInput;
 ~~~
@@ -1701,7 +1665,7 @@ with the leaf and retained values. This proof is encoded as follows:
 opaque HashValue[Hash.Nh];
 
 struct {
-  HashValue elements<0..2^16-1>;
+  HashValue elements<V>;
 } InclusionProof;
 ~~~
 
@@ -1749,8 +1713,8 @@ struct {
 } PrefixSearchResult;
 
 struct {
-  PrefixSearchResult results<0..2^32-1>;
-  HashValue elements<0..2^32-1>;
+  PrefixSearchResult results<V>;
+  HashValue elements<V>;
 } PrefixProof;
 ~~~
 
@@ -1805,9 +1769,9 @@ Proofs are encoded as follows:
 
 ~~~ tls
 struct {
-  uint64 timestamps<0..2^8-1>;
-  PrefixProof prefix_proofs<0..2^8-1>;
-  HashValue prefix_roots<0..2^8-1>;
+  uint64 timestamps<V>;
+  PrefixProof prefix_proofs<V>;
+  HashValue prefix_roots<V>;
 
   InclusionProof inclusion;
 } CombinedTreeProof;
@@ -2021,7 +1985,7 @@ the greatest one.
 struct {
   optional<uint64> last;
 
-  opaque label<0..2^8-1>;
+  opaque label<V>;
   optional<uint32> version;
 } SearchRequest;
 ~~~
@@ -2044,7 +2008,7 @@ struct {
   opaque opening[Nc];
   UpdateValue value;
 
-  BinaryLadderStep binary_ladder<0..2^8-1>;
+  BinaryLadderStep binary_ladder<V>;
   CombinedTreeProof search;
 } SearchResponse;
 ~~~
@@ -2103,8 +2067,8 @@ struct {
 struct {
   optional<uint64> last;
 
-  opaque label<0..2^8-1>;
-  MonitorMapEntry entries<0..2^8-1>;
+  opaque label<V>;
+  MonitorMapEntry entries<V>;
 } ContactMonitorRequest;
 ~~~
 
@@ -2159,7 +2123,7 @@ take ownership of and their desired starting log entry.
 struct {
   optional<uint64> last;
 
-  opaque label<0..2^8-1>;
+  opaque label<V>;
   optional<uint64> start;
 } OwnerInitRequest;
 ~~~
@@ -2173,8 +2137,8 @@ Transparency Log responds with an `OwnerInitResponse` structure:
 struct {
   FullTreeHead full_tree_head;
 
-  uint32 greatest_versions<0..2^8-1>;
-  BinaryLadderStep binary_ladder<0..2^16-1>;
+  uint32 greatest_versions<V>;
+  BinaryLadderStep binary_ladder<V>;
   CombinedTreeProof init;
 } OwnerInitResponse;
 ~~~
@@ -2225,8 +2189,8 @@ monitoring state.
 struct {
   optional<uint64> last;
 
-  opaque label<0..2^8-1>;
-  MonitorMapEntry entries<0..2^8-1>;
+  opaque label<V>;
+  MonitorMapEntry entries<V>;
   optional<uint64> start;
   optional<uint32> greatest_version;
 } OwnerMonitorRequest;
@@ -2290,15 +2254,15 @@ to store.
 
 ~~~ tls-presentation
 struct {
-  opaque value<0..2^32-1>;
+  opaque value<V>;
 } LabelValue;
 
 struct {
   optional<uint64> last;
 
-  opaque label<0..2^8-1>;
+  opaque label<V>;
   optional<uint32> greatest_version;
-  LabelValue values<0..2^8-1>;
+  LabelValue values<V>;
 } UpdateRequest;
 ~~~
 
@@ -2340,10 +2304,10 @@ struct {
     case thirdPartyManagement:
       uint32 skipped_versions;
   };
-  LabelValue values<0..2^8-1>;
-  UpdateInfo info<0..2^8-1>;
+  LabelValue values<V>;
+  UpdateInfo info<V>;
 
-  BinaryLadderStep binary_ladder<0..2^8-1>;
+  BinaryLadderStep binary_ladder<V>;
   CombinedTreeProof update;
 } UpdateResponse;
 ~~~
@@ -2477,12 +2441,12 @@ enum {
 } CredentialType;
 
 struct {
-  opaque label<0..2^8-1>;
+  opaque label<V>;
 
   uint32 version;
   opaque opening[Nc];
   UpdateValue value;
-  BinaryLadderStep binary_ladder<0..2^8-1>;
+  BinaryLadderStep binary_ladder<V>;
 
   uint64 position;
   CredentialType credential_type;
@@ -2711,9 +2675,9 @@ Manager with the Service Operator's signature over each new value:
 struct {
   optional<uint64> last;
 
-  opaque label<0..2^8-1>;
+  opaque label<V>;
   optional<uint32> greatest_version;
-  UpdateValue values<0..2^8-1>;
+  UpdateValue values<V>;
 
   uint32 signed_version;
 } ManagerUpdateRequest;
@@ -2758,9 +2722,9 @@ entry.
 struct {
   uint64 timestamp;
 
-  PrefixLeaf added<0..2^32-1>;
-  PrefixLeaf removed<0..2^32-1>;
-  PrefixLeaf leaves<0..2^32-1>;
+  PrefixLeaf added<V>;
+  PrefixLeaf removed<V>;
+  PrefixLeaf leaves<V>;
 
   PrefixProof proof;
 } AuditorUpdate;
