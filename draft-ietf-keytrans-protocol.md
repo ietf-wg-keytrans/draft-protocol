@@ -1090,6 +1090,63 @@ the label may use it as their starting position. This ensures that every
 distinguished log entry is checked by one of the two label owners, with no gap
 between the end of one user's ownership and the start of the next.
 
+### State Summary {#owner-state}
+
+For each label that a user owns they retain the following state, in addition to
+the state described in {{update-view-algorithm}}:
+
+1. The **starting position**: the position of the rightmost distinguished log
+   entry that the label owner has verified to be correct. It is initialized to
+   the starting position chosen in {{owner-init-algorithm}}, and is absent if no
+   starting position was chosen and no log entry has been verified yet.
+
+2. The **previous versions**: the greatest version of the label that exists at
+   the starting position, and the greatest version of the label that exists at
+   each unexpired log entry that is in the starting position's direct path and
+   to its left.
+
+3. The **update positions**: for each version of the label created after the
+   starting position, the position of the log entry where it was created.
+
+4. The **contact monitoring map**, as described in {{contact-algorithm}}. This
+   tracks new versions of the label that were created in log entries that were
+   not distinguished at the time they were processed, and that have not yet
+   been verified to be correctly represented in a distinguished log entry.
+
+5. The **version cache**: the VRF output for each version of the label that
+   would be looked up in any of the following binary ladders, along with the
+   corresponding commitment if that version exists:
+   - A search binary ladder targeting the greatest version (or version 0, if no
+     version exists) of the label at the starting position.
+   - A search binary ladder targeting any version whose position is in the
+     update positions.
+   - A monitoring binary ladder targeting any version in the contact monitoring
+     map.
+
+After executing the algorithm in {{owner-monitor-algorithm}}, the label owner's
+state is updated as follows:
+
+- The starting position advances to the rightmost distinguished log entry that
+  was verified.
+
+- The previous versions are recomputed for the new starting position. Any log
+  entry in the new starting position's direct path that is to the left of the
+  old starting position is also in the old starting position's direct path, so
+  its greatest version can be copied from the old previous versions. For every
+  other log entry, the greatest version at that position is inferred from the
+  update positions.
+
+- The update positions are updated by removing any that are at or to the left of
+  the new starting position.
+
+- The version cache is pruned of entries that are no longer required. New
+  entries are only added to the version cache by the algorithm in
+  {{update-algorithm}}.
+
+The contact monitoring map is the only piece of owner state that is not modified
+by {{owner-monitor-algorithm}}. It is instead maintained by the algorithm in
+{{contact-algorithm}}.
+
 # Updating a Label
 
 As discussed in {{ARCH}}, a label owner is the authoritative source for a
@@ -1117,9 +1174,9 @@ following:
     each of these individual versions.
   - Of the versions matching the two criteria above, omit any versions that
     would be contained in a search binary ladder for the previous greatest
-    version of the label, as the label owner is expected to already know these
-    VRF outputs. If there was no previous greatest version of the label, omit
-    only version zero.
+    version of the label, as the label owner retains these VRF outputs in their
+    owner state (see {{owner-state}}). If there was no previous greatest version
+    of the label, omit only version zero.
 
 To ensure that the new versions of the label were inserted correctly, the label
 owner considers the Transparency Log as it existed at two points in time: The
@@ -1138,9 +1195,10 @@ entries to its right. Given this, the user executes the following algorithm:
 2. Starting from the identified log entry, proceed down the remainder of the
    previous tree's frontier from left to right:
 
-   1. If the current log entry's index is less than or equal to the index of
-      the log entry where the previous greatest version was inserted (if any),
-      skip inspecting this log entry.
+   1. If the current log entry's index is less than or equal to the index of the
+      log entry where the previous greatest version was inserted (if any), skip
+      inspecting this log entry. A binary ladder from this log entry was already
+      verified when a previous version of the label was processed.
 
    2. Obtain a search binary ladder from the current log entry where the target
       version is the previous greatest version of the label that existed, or zero
@@ -1150,7 +1208,9 @@ entries to its right. Given this, the user executes the following algorithm:
       Matching the ladder omission rules of a greatest-version search has two
       important implementation considerations. First, it means that lookups that
       would occur in log entries that were skipped by step 2.1 will still be
-      omitted as if the log entries had been inspected. Second, it means that
+      omitted as if the log entries had been inspected. The result of each such
+      lookup is determined by the expected greatest version at the skipped log
+      entry, as computed from the owner's state. Second, it means that
       the possible expiration of any of the log entries on the previous tree's
       frontier is not considered, as it would also not be considered in a
       greatest-version search.
@@ -1216,7 +1276,7 @@ versions.
 There are many cases in KT where it can be useful to allow a user to walk the
 most recently issued distinguished log entries. One particular case where this
 is useful is in deployments that rely on credentials, explained further in
-{{CREDENTIALS}}. It can also be helpful for new label owners, running the
+{{CREDENTIALS}}. It can also be helpful for new label owners, running the <!-- TODO: Update citation -->
 algorithm in {{owner-init-algorithm}}, in deciding what they want their
 "starting" log entry to be. And perhaps most importantly, walking the recent
 distinguished log entries gives users common reference points in the log tree
@@ -2243,13 +2303,15 @@ struct {
 } OwnerMonitorRequest;
 ~~~
 
-The `entries` list contains the label owner's monitoring state for versions of
-the label that have not yet been proven to be included in a distinguished log entry. The
-`start` field contains the rightmost distinguished log entry that the label
-owner has verified as correct, or is absent if the label owner hasn't verified
-any log entry and wishes to start monitoring from the leftmost distinguished log
-entry that exists. The `greatest_version` field contains the greatest version of
-the label that the label owner is aware of, if any.
+These fields are populated from the label owner's state, described in
+{{owner-state}}. The `entries` list contains the label owner's contact
+monitoring map, which tracks versions of the label that have not yet been proven
+to be included in a distinguished log entry. The `start` field contains the
+label owner's starting position: the rightmost distinguished log entry that the
+label owner has verified as correct, or absent if the label owner hasn't
+verified any log entry and wishes to start monitoring from the leftmost
+distinguished log entry that exists. The `greatest_version` field contains the
+greatest version of the label that the label owner is aware of, if any.
 
 The Transparency Log verifies an `OwnerMonitorRequest` by following these steps:
 
