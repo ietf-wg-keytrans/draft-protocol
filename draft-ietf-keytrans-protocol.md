@@ -22,6 +22,7 @@ venue:
 author:
  -
     fullname: "Brendan McMillion"
+    organization: Independent
     email: "brendanmcmillion@gmail.com"
  -
     fullname: "Felix Linker"
@@ -70,6 +71,11 @@ informative:
       - name: Seung Jin Yang
       - name: Raluca Ada Popa
   SHS: DOI.10.6028/NIST.FIPS.180-4
+  CREDENTIALS:
+    target: https://Bren2010.github.io/draft-credentials/draft-mcmillion-keytrans-credentials.html
+    title: "Key Transparency Credentials"
+    author:
+      - name: Brendan McMillion
 
 
 --- abstract
@@ -1210,7 +1216,7 @@ versions.
 There are many cases in KT where it can be useful to allow a user to walk the
 most recently issued distinguished log entries. One particular case where this
 is useful is in deployments that rely on credentials, explained further in
-{{credentials}}. It can also be helpful for new label owners, running the
+{{CREDENTIALS}}. It can also be helpful for new label owners, running the
 algorithm in {{owner-init-algorithm}}, in deciding what they want their
 "starting" log entry to be. And perhaps most importantly, walking the recent
 distinguished log entries gives users common reference points in the log tree
@@ -1248,7 +1254,7 @@ no expired log entry is considered recent.
 When choosing a Recency Period, applications should consider the primary
 use-cases impacted by their choice:
 
-- **Credentials** ({{credentials}}): All credentials are based on a recent
+- **Credentials** ({{CREDENTIALS}}): All credentials are based on a recent
   distinguished log entry, and can only be verified by a recipient that also
   considers that log entry recent. In this context, the Recency Period
   corresponds directly to how long credentials should be valid for. A longer
@@ -1319,8 +1325,9 @@ def compare_roots(roots_a, roots_b):
 For fork detection to be reliable, the two lists of root values need to have at
 least one root value in common whenever the Transparency Log has not misbehaved.
 If users refresh their view of the recent distinguished log entries at least
-once every `R` milliseconds, then the difference between two views of
-the tree is at most `R + max_ahead + max_behind`.
+once every `R` milliseconds, and the maximum expected difference between two
+users' clocks is `clock_skew`, then the difference between two views of the tree
+is at most `R + max_ahead + max_behind + clock_skew`.
 
 In the older of the two views, the rightmost distinguished log entry has a
 timestamp within the RMW of that view's rightmost log entry. Since distinguished
@@ -1328,16 +1335,13 @@ log entries are stable, this log entry is also distinguished in the newer view.
 Therefore, if the Recency Period satisfies:
 
 ~~~
-RP >= R + RMW + max_ahead + max_behind
+RP >= R + RMW + max_ahead + max_behind + clock_skew
 ~~~
 
 then this log entry is recent in both views, and both lists contain its root
-value. When users refresh their view once per RMW, as recommended in
-{{credentials}}, this is `RP >= 2 * RMW + max_ahead + max_behind`. Applications
-that support fork detection MUST use a Recency Period at least this long.
-This calculation assumes that the local clocks of the two users that produced
-the views are synchronized. If they may differ, the maximum expected difference
-needs to be added to the Recency Period as well.
+value. When users refresh their view once per RMW, this is `RP >= 2*RMW +
+max_ahead + max_behind`. Applications that support fork detection MUST use a
+Recency Period at least this long.
 
 
 # Cryptographic Computations
@@ -2463,237 +2467,6 @@ Users verify a `DistinguishedResponse` by following these steps:
    log tree.
 3. With the candidate root value for the tree, verify `FullTreeHead` as
    described in {{full-tree-head-verification}}.
-
-
-# Credentials
-
-**Credentials** are proofs that are designed to be sent directly between users
-and verified without direct interaction with the Transparency Log. They are
-frequently useful in applications where anonymity is important, as they
-generally prevent users from needing to make direct requests to the Transparency
-Log regarding their contacts.
-
-Credentials are encoded as follows:
-
-~~~ tls-presentation
-enum {
-  reserved(0),
-  standard(1),
-  provisional(2),
-  (255)
-} CredentialType;
-
-struct {
-  opaque label<V>;
-
-  uint32 version;
-  opaque opening[Nc];
-  UpdateValue value;
-  BinaryLadderStep binary_ladder<V>;
-
-  uint64 position;
-  CredentialType credential_type;
-  select (Credential.credential_type) {
-    case standard:
-      PrefixProof distinguished;
-    case provisional:
-      TreeHead tree_head;
-      CombinedTreeProof search;
-  };
-} Credential;
-~~~
-
-In essence, credentials in KT are implemented as a greatest-version search for a
-user's `label`. As such, the fields `version`, `opening`, `value`, and
-`binary_ladder` are the same as they would be in a `SearchResponse` for a
-greatest-version search, described in {{search}}.
-
-The `position` field contains the position of a recently issued distinguished
-log entry, and this log entry will be the basis for verifying the credential.
-Whether a distinguished log entry is "recently issued" is determined by the
-application's Recency Period, as described in {{distinguished-algorithm}}.
-Users can learn of and retain all of the recently issued distinguished log
-entries by making a `DistinguishedRequest` or through the process of monitoring
-labels they own. Once a distinguished log entry no longer falls within the
-Recency Period, any credentials relying on the log entry are considered
-expired.
-
-A user that supports receiving and verifying credentials SHOULD refresh its view
-of the recently issued distinguished log entries roughly as frequently as the
-RMW and MUST, if at all possible, refresh its view frequently enough to prevent
-gaps in its knowledge. Gaps in a user's knowledge of the recently issued
-distinguished log entries occur when the user does not make a
-`DistinguishedRequest` frequently enough. A log entry may become distinguished
-up to roughly one RMW after it is added to the log, and stops being recent one
-Recency Period after it is added, so a distinguished log entry may be recent for
-as little as roughly the Recency Period minus the RMW. Users therefore need to
-make a `DistinguishedRequest` at least this often, with additional allowance for
-`max_ahead` and `max_behind`.
-
-The `credential_type` field specifies whether the credential is of the
-`standard` type, meaning that the target label-version pair is included in the
-chosen distinguished log entry, or is of the `provisional` type, meaning that
-the label-version pair is not included in the chosen distinguished log entry.
-
-Regardless of credential type, users start verification of a credential by
-following these steps:
-
-1. Verify that the user is aware of a recently issued distinguished log entry at
-   `position`. To preserve the efficiency of the protocol and (potentially) the
-   sender's anonymity, implementations MUST NOT use a verification failure at
-   this point as a prompt to request updates from the Transparency Log.
-2. Verify `value` as described in {{update-format}}.
-3. Verify that the expected number of entries is present in `binary_ladder` and
-   that no commitment value is provided for the target version.
-4. Compute the VRF output for each version of the label from the proofs in
-   `binary_ladder`. Compute the commitment to the value of the target version
-   with `opening` and `value`.
-
-Additional verification based on credential type is described in the following
-two subsections.
-
-## Standard
-
-If the credential type is standard, the `distinguished` field is present and
-contains lookups corresponding to a search binary ladder for the target version
-of the label in the indicated log entry.
-
-Users follow these steps to verify a standard credential:
-
-1. Verify that the binary ladder in `distinguished` terminates in a way
-   that is consistent with `version` being the greatest version of the label
-   that exists.
-2. Verify that the prefix tree root value produced by evaluating `distinguished`
-   matches that of the recently issued distinguished log entry at `position`.
-
-## Provisional
-
-If the credential type is provisional, the `tree_head` and `search` fields are
-present. The `tree_head` field contains a signature from the Transparency Log
-over a view of the tree that includes `position` and additional log entries to
-its right. The `search` field contains the output of updating the user's view of
-the tree from a tree size of `position+1` to `TreeHead.tree_size`, followed by a
-greatest-version search for `label`.
-
-Users follow these steps to *initially verify* a provisional credential:
-
-1. Verify that `TreeHead.tree_size` is greater than `position`.
-2. Verify the proof in `search` as described in {{gv-algorithm}}. Verify that
-   the terminal log entry of the search is to the right of `position`.
-3. Compute a candidate root value for the tree from the proof in
-   `search.inclusion` and the retained full subtrees of the log tree.
-4. With the candidate root value for the tree, verify `TreeHead.signature` as
-   described in {{tree-head-signature}}.
-
-Once initially verified, the contents of a credential can be consumed by the
-application. The initial verification process explicitly rejects a provisional
-credential if a standard credential could have been produced from the same log
-entry `position`. However, when generating a credential, users MAY choose to
-output a provisional credential from an older distinguished log entry rather
-than a standard credential from a newer distinguished log entry. This can allow
-users to accommodate reasonable delays in the distribution of newly issued
-distinguished log entries.
-
-Provisional credentials that pass initial verification are retained by the
-receiving user until the credential passes *final verification*. Final
-verification occurs in one of two ways:
-
-First, if the terminal log entry of the search in `Credential.search` is later
-determined to be distinguished, then the receiving user finally verifies the
-credential by:
-
-1. From the proof in `Credential.search`, compute the prefix tree root value of
-   the terminal log entry. Verify that this matches the user's retained state
-   (learned from making a `DistinguishedRequest` or through owner monitoring)
-   for the distinguished log entry at that position.
-
-Alternatively, the terminal log entry may never become distinguished. In this
-case, the position of the first distinguished log entry issued to the right of
-the terminal log entry is denoted `distinguished`. Once this distinguished log
-entry is established, the sender of the credential provides a `CredentialUpdate`
-structure:
-
-~~~ tls-presentation
-struct {
-  CombinedTreeProof monitor;
-} CredentialUpdate;
-~~~
-
-The proof in `monitor` contains the result of updating the user's view of the
-tree from a size of `Credential.tree_head.tree_size` to a size of
-`distinguished+1`. If the Transparency Log is deployed in Contact Monitoring
-mode, the proof in `monitor` then contains the output of executing the algorithm
-in {{contact-algorithm}}, which will follow the monitoring path from the
-terminal log entry to the log entry at `distinguished`.
-
-Users follow these steps to verify a `CredentialUpdate`, which finally verifies
-the provisional credential if successful:
-
-1. Verify that the user is aware of a recently issued distinguished log entry
-   with an index greater than or equal to that of the provisional credential's
-   terminal log entry. Again, a verification failure at this point MUST NOT
-   prompt a request for an updated tree head from the Transparency Log.
-2. Verify the proof in `monitor` as described in {{update-view-algorithm}} and,
-   if the Transparency Log is deployed in Contact Monitoring mode, as described
-   in {{contact-algorithm}}.
-3. Compute a candidate root value for the log tree with the proof in
-   `monitor.inclusion` and the full subtrees of the tree at size `tree_size` (as
-   computed from the proof in `Credential.search`). Verify that this matches the
-   user's retained state for the distinguished log entry at `distinguished`.
-
-Verifying a provisional credential or its associated `CredentialUpdate` MUST NOT
-have any effect on the state used for the user's direct interactions with the
-Transparency Log, or on the verification of other credentials (even for the same
-label). In particular, the view of the tree presented in a provisional
-credential MUST NOT cause a user to change its view of the tree for any other
-purpose.
-
-To minimize the potential for issues caused by clock skew, users SHOULD support
-receiving a `CredentialUpdate` before they're capable of verifying it (due to
-not knowing the necessary distinguished log entry yet) by queueing it for later
-verification. If a user initially verifies a provisional credential and is
-unable to finally verify it before the credential expires, the user can attempt
-to obtain and verify a `CredentialUpdate` from the Transparency Log directly.
-The user SHOULD attempt to fetch the `CredentialUpdate` over an anonymous
-channel, to preserve the anonymity of the sending user as much as possible. To
-prevent such requests from being used to guess which labels exist, the
-Transparency Log can require the user to provide the commitment opening from
-`Credential.opening`, which shows that the user received a credential for, or
-otherwise had access to, that version of the label without identifying the user.
-
-If the user is still unable to obtain or verify a `CredentialUpdate` structure
-for a provisional credential, the credential SHOULD be reported to the user as
-evidence of potential misbehavior by the Transparency Log.
-
-### Detecting Forks
-
-In a user's typical interactions with a Transparency Log, every response is
-required to prove that it comes from the same view of the log tree as every
-prior response. However, this model doesn't work for credential verification.
-Since credentials are provided in a non-interactive and peer-to-peer manner,
-when a user is creating a credential they have no way to know what other
-credentials (and therefore which tree heads) the receiving user(s) may want to
-check consistency with.
-
-KT addresses this by using the recently issued distinguished log entries as
-common reference points for the state of the log tree. Users compute and retain
-the full subtrees of the log tree at each point where a recently issued
-distinguished log entry is the log's rightmost log entry. This retained state is
-then used either implicitly or explicitly in credential verification.
-
-In particular, when a provisional credential is received, the proof in
-`Credential.search` is constructed as if the user advertised a previously
-observed tree size of `Credential.position+1`. As a result, computing the
-candidate root value for the log tree requires incorporating the user's retained
-full subtrees for the log tree up to this point. This prevents the user from
-accepting a view of the log that forked at any point prior to the log entry at
-`Credential.position`.
-
-When a `CredentialUpdate` is received, the proof it contains extends the view of
-the tree presented in the credential to a size of `distinguished+1`. Users are
-able to compare this with their locally retained view of the tree at that size,
-ensuring that neither this view nor the one presented in the credential is
-inconsistent with the other views received from the Transparency Log directly.
 
 
 # Third Parties
