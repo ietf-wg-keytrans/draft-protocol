@@ -1432,16 +1432,41 @@ Table of Contents
    5.  If the current log entry has a left child, recurse to the left
        child.
 
-   This algorithm works with any definition of "recent" for
-   distinguished log entries that is monotonic.  However, the two
-   simplest possible definitions are: a.) a distinguished log entry is
-   "recent" if it is one of the n rightmost, or b.) a distinguished log
-   entry is "recent" if subtracting its timestamp from the timestamp of
-   the rightmost log entry yields a value less than some threshold.  It
-   is RECOMMENDED that applications choose one of these definitions.  An
-   application's definition of "recent" SHOULD NOT include more than ten
-   distinguished log entries, and MUST NOT include any expired
-   distinguished log entries.
+   A distinguished log entry is considered "recent" if subtracting its
+   timestamp from the timestamp of the rightmost log entry yields a
+   value less than an application-defined duration, referred to as the
+   *Recency Period* (RP).  The Recency Period MUST be greater than zero
+   and greater than or equal to the RMW.  This ensures that there is
+   always at least one recent distinguished log entry.  If the
+   Transparency Log has defined a maximum lifetime for log entries, the
+   Recency Period MUST be less than or equal to the maximum lifetime,
+   ensuring that no expired log entry is considered recent.
+
+   When choosing a Recency Period, applications should consider the
+   primary use-cases impacted by their choice:
+
+   *  *Credentials* (Section 14): All credentials are based on a recent
+      distinguished log entry, and can only be verified by a recipient
+      that also considers that log entry recent.  In this context, the
+      Recency Period corresponds directly to how long credentials should
+      be valid for.  A longer Recency Period allows credentials to
+      remain valid for longer, meaning senders need to refresh their
+      credentials less often.  However, it also means that credentials
+      presenting outdated versions of labels will be accepted for
+      longer.
+
+   *  *Fork detection* (Section 10.2): To detect forks, users compare
+      their views of the log tree, relying on the recent distinguished
+      log entries as common points of reference.  However, users refresh
+      their views of the tree at different times, and the view presented
+      by the Transparency Log may be ahead of or behind the user's local
+      clock.  As such, different users will have newer or older views of
+      the tree.  A Recency Period that is too short could be overwhelmed
+      by the differences between these views, and prevent users from
+      successfully comparing their views of the tree even though the
+      Transparency Log has not misbehaved.  The minimum Recency Period
+      for reliable fork detection is computed in the following
+      subsection.
 
 10.2.  Detecting Forks
 
@@ -1457,11 +1482,7 @@ Table of Contents
    channel that the user typically interacts with the Transparency Log.
    The user then computes the log tree root value at each point where
    one of the recent distinguished log entries is the rightmost log
-   entry.  The exact number of distinguished log entries to use, and
-   therefore the number of root values to compute, depends on the
-   application.  That said, using a larger number provides more
-   resilience against clock skew and applications generally SHOULD
-   compute at least two root values.
+   entry.
 
    Users then obtain the same information either by requesting it over
    their anonymous channel, or through direct peer-to-peer
@@ -1477,21 +1498,47 @@ Table of Contents
 
    The list of root values determined from the authenticated channel,
    and the list of root values received over the partition-resistant
-   channel, are verified by checking that each list is either a prefix
-   or a suffix of the other, having at least one root value in common.
-   Example code for this is provided below:
+   channel, may be of different lengths.  They are verified by checking
+   that the two lists can be aligned such that they have at least one
+   root value in common and every root value where they overlap is
+   equal.  That is, a suffix of one list is a prefix of the other, or
+   one list is contained within the other.  Example code for this is
+   provided below:
 
    def compare_roots(roots_a, roots_b):
-       if len(roots_a) != len(roots_b):
-           raise Exception('lists must be the same size')
-
-       N = len(roots_a)
-
-       for x in range(N):
-           if roots_a[:N-x] == roots_b[x:] or roots_b[:N-x] == roots_a[x:]:
+       # Try every alignment of roots_b relative to roots_a where the two lists
+       # overlap by at least one root value.
+       for offset in range(1 - len(roots_b), len(roots_a)):
+           start = max(offset, 0)
+           end = min(len(roots_a), offset + len(roots_b))
+           if roots_a[start:end] == roots_b[start-offset:end-offset]:
                return True
 
        raise Exception('no valid overlap found')
+
+   For fork detection to be reliable, the two lists of root values need
+   to have at least one root value in common whenever the Transparency
+   Log has not misbehaved.  If users refresh their view of the recent
+   distinguished log entries at least once every R milliseconds, then
+   the difference between two views of the tree is at most R + max_ahead
+   + max_behind.
+
+   In the older of the two views, the rightmost distinguished log entry
+   has a timestamp within the RMW of that view's rightmost log entry.
+   Since distinguished log entries are stable, this log entry is also
+   distinguished in the newer view.  Therefore, if the Recency Period
+   satisfies:
+
+   RP >= R + RMW + max_ahead + max_behind
+
+   then this log entry is recent in both views, and both lists contain
+   its root value.  When users refresh their view once per RMW, as
+   recommended in Section 14, this is RP >= 2 * RMW + max_ahead +
+   max_behind.  Applications that support fork detection MUST use a
+   Recency Period at least this long.  This calculation assumes that the
+   local clocks of the two users that produced the views are
+   synchronized.  If they may differ, the maximum expected difference
+   needs to be added to the Recency Period as well.
 
 11.  Cryptographic Computations
 
@@ -2737,22 +2784,27 @@ Table of Contents
 
    The position field contains the position of a recently issued
    distinguished log entry, and this log entry will be the basis for
-   verifying the credential.  Applications define their own policy for
-   what constitutes a "recently issued" distinguished log entry.  Users
-   can learn of and retain all of the recently issued distinguished log
-   entries by making a DistinguishedRequest or through the process of
-   monitoring labels they own.  Once a distinguished log entry no longer
-   meets the application's definition of "recent", any credentials
-   relying on the log entry are considered expired.
+   verifying the credential.  Whether a distinguished log entry is
+   "recently issued" is determined by the application's Recency Period,
+   as described in Section 10.1.  Users can learn of and retain all of
+   the recently issued distinguished log entries by making a
+   DistinguishedRequest or through the process of monitoring labels they
+   own.  Once a distinguished log entry no longer falls within the
+   Recency Period, any credentials relying on the log entry are
+   considered expired.
 
    A user that supports receiving and verifying credentials SHOULD
    refresh its view of the recently issued distinguished log entries
    roughly as frequently as the RMW and MUST, if at all possible,
    refresh its view frequently enough to prevent gaps in its knowledge.
    Gaps in a user's knowledge of the recently issued distinguished log
-   entries primarily occur when a distinguished log entry is able to be
-   issued and then fall out of the application's definition of "recent"
-   before the user is able to make a DistinguishedRequest.
+   entries occur when the user does not make a DistinguishedRequest
+   frequently enough.  A log entry may become distinguished up to
+   roughly one RMW after it is added to the log, and stops being recent
+   one Recency Period after it is added, so a distinguished log entry
+   may be recent for as little as roughly the Recency Period minus the
+   RMW.  Users therefore need to make a DistinguishedRequest at least
+   this often, with additional allowance for max_ahead and max_behind.
 
    The credential_type field specifies whether the credential is of the
    standard type, meaning that the target label-version pair is included
