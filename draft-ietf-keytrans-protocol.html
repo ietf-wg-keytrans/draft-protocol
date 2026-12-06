@@ -1052,7 +1052,7 @@ svg {
 </tr></thead>
 <tfoot><tr>
 <td class="left">McMillion &amp; Linker</td>
-<td class="center">Expires 8 June 2027</td>
+<td class="center">Expires 9 June 2027</td>
 <td class="right">[Page]</td>
 </tr></tfoot>
 </table>
@@ -1065,12 +1065,12 @@ svg {
 <dd class="internet-draft">draft-ietf-keytrans-protocol-latest</dd>
 <dt class="label-published">Published:</dt>
 <dd class="published">
-<time datetime="2026-12-05" class="published">5 December 2026</time>
+<time datetime="2026-12-06" class="published">6 December 2026</time>
     </dd>
 <dt class="label-intended-status">Intended Status:</dt>
 <dd class="intended-status">Standards Track</dd>
 <dt class="label-expires">Expires:</dt>
-<dd class="expires"><time datetime="2027-06-08">8 June 2027</time></dd>
+<dd class="expires"><time datetime="2027-06-09">9 June 2027</time></dd>
 <dt class="label-authors">Authors:</dt>
 <dd class="authors">
 <div class="author">
@@ -1129,7 +1129,7 @@ timely manner.<a href="#section-abstract-1" class="pilcrow">¶</a></p>
         time. It is inappropriate to use Internet-Drafts as reference
         material or to cite them other than as "work in progress."<a href="#section-boilerplate.1-3" class="pilcrow">¶</a></p>
 <p id="section-boilerplate.1-4">
-        This Internet-Draft will expire on 8 June 2027.<a href="#section-boilerplate.1-4" class="pilcrow">¶</a></p>
+        This Internet-Draft will expire on 9 June 2027.<a href="#section-boilerplate.1-4" class="pilcrow">¶</a></p>
 </section>
 </div>
 <div id="copyright">
@@ -2695,7 +2695,9 @@ Afterwards, proceed to step 4.<a href="#section-8.3.2-2.3.1" class="pilcrow">¶<
 only stop condition is having consumed all of the Transparency Log's
 response. The Transparency Log may stop at this point if the greatest version
 of the label present at this log entry is greater than the version advertised
-by the user, or if a maximum output size has been reached.<a href="#section-8.3.2-2.4.1" class="pilcrow">¶</a></p>
+by the user, if the user's ownership of the label was terminated prior to
+this point (see <a href="#owner-termination" class="auto internal xref">Section 8.3.3</a>), or if a maximum output size has been
+reached.<a href="#section-8.3.2-2.4.1" class="pilcrow">¶</a></p>
 </li>
             <li id="section-8.3.2-2.5">
               <p id="section-8.3.2-2.5.1">Obtain a search binary ladder from the current log entry where the target
@@ -2734,7 +2736,8 @@ entry that meets these criteria:<a href="#section-8.3.3-1" class="pilcrow">¶</a
               <p id="section-8.3.3-2.1.1">The log entry is distinguished,<a href="#section-8.3.3-2.1.1" class="pilcrow">¶</a></p>
 </li>
             <li class="normal" id="section-8.3.3-2.2">
-              <p id="section-8.3.3-2.2.1">the log entry is to the right of the user's starting position, and<a href="#section-8.3.3-2.2.1" class="pilcrow">¶</a></p>
+              <p id="section-8.3.3-2.2.1">the log entry is at or to the right of the rightmost distinguished log entry
+that the user has verified, if any (the starting position in <a href="#owner-state" class="auto internal xref">Section 8.3.4</a>),<a href="#section-8.3.3-2.2.1" class="pilcrow">¶</a></p>
 </li>
             <li class="normal" id="section-8.3.3-2.3">
               <p id="section-8.3.3-2.3.1">the log entry is to the right of any log entry from which the user has
@@ -4573,10 +4576,27 @@ Manager. Critically, the Service Operator is trusted to ensure that only one
 value for each version of a label is authorized.<a href="#section-14.1-1" class="pilcrow">¶</a></p>
 <p id="section-14.1-2">All user queries specified in <a href="#user-operations" class="auto internal xref">Section 13</a> are initially sent by users
 directly to the Service Operator and are forwarded to the Third-Party Manager if
-they pass access control. While other operations are forwarded by the Service
-Operator unchanged, <code>UpdateRequest</code> structures are forwarded to the Third-Party
-Manager with the Service Operator's signature over each new value:<a href="#section-14.1-2" class="pilcrow">¶</a></p>
-<div class="lang-tls-presentation sourcecode" id="section-14.1-3">
+they pass access control, potentially after some minor processing discussed
+below. The response received back from the Manager is passed back to the user,
+after some further minor processing discussed below.<a href="#section-14.1-2" class="pilcrow">¶</a></p>
+<p id="section-14.1-3">Internally, the Service Operator stores two counters for each label:<a href="#section-14.1-3" class="pilcrow">¶</a></p>
+<ol start="1" type="1" class="normal type-1" id="section-14.1-4">
+<li id="section-14.1-4.1">
+            <p id="section-14.1-4.1.1">The <strong>signed version</strong>. This is the greatest version of the label that the
+Service Operator has signed.<a href="#section-14.1-4.1.1" class="pilcrow">¶</a></p>
+</li>
+          <li id="section-14.1-4.2">
+            <p id="section-14.1-4.2.1">The <strong>confirmed version</strong>. This is the greatest version of the label that the
+Service Operator has received an <code>UpdateResponse</code> for.<a href="#section-14.1-4.2.1" class="pilcrow">¶</a></p>
+</li>
+        </ol>
+<p id="section-14.1-5">Both counters are initially absent, and an absent counter is considered less
+than every version.<a href="#section-14.1-5" class="pilcrow">¶</a></p>
+<p id="section-14.1-6">When the Service Operator receives an <code>UpdateRequest</code>, it rejects the request if
+<code>greatest_version</code> is present and greater than the confirmed version for the
+label. Otherwise, it forwards the request to the Manager as a
+<code>ManagerUpdateRequest</code>:<a href="#section-14.1-6" class="pilcrow">¶</a></p>
+<div class="lang-tls-presentation sourcecode" id="section-14.1-7">
 <pre>
 struct {
   optional&lt;uint64&gt; last;
@@ -4587,25 +4607,77 @@ struct {
 
   uint32 signed_version;
 } ManagerUpdateRequest;
-</pre><a href="#section-14.1-3" class="pilcrow">¶</a>
+</pre><a href="#section-14.1-7" class="pilcrow">¶</a>
 </div>
-<p id="section-14.1-4">This structure is the same as <code>UpdateRequest</code>, except that the <code>values</code> field is
-an array of <code>UpdateValue</code> structures with the Service Operator's signature over
-each value, computed as described in <a href="#update-format" class="auto internal xref">Section 11.5</a>.<a href="#section-14.1-4" class="pilcrow">¶</a></p>
-<p id="section-14.1-5">This structure also contains a <code>signed_version</code> field. If <code>values</code> is empty, the
-<code>signed_version</code> field is always zero. If <code>values</code> is non-empty, the
-<code>signed_version</code> field contains the version that was used in the computation of
-the Service Operator's signature over the first element of <code>values</code>.<a href="#section-14.1-5" class="pilcrow">¶</a></p>
-<p id="section-14.1-6">If <code>values</code> is non-empty and <code>signed_version</code> is greater than the next greatest
-version of the label to be created, the Manager inserts a sufficient number
-of "dummy" entries into the Transparency Log's prefix tree such that the next
-greatest version of the label to be created is <code>signed_version</code>, before
-inserting the versions requested in the <code>ManagerUpdateRequest</code>. These dummy
-entries, which map the VRF output for each label-version pair to an all-zero
-commitment, serve the function of skipping the corresponding version counters.<a href="#section-14.1-6" class="pilcrow">¶</a></p>
-<p id="section-14.1-7">If <code>signed_version</code> is less than the next greatest version of the label to be
-created, this strongly indicates a serious bug in the Service Operator and the
-request is rejected by the Manager.<a href="#section-14.1-7" class="pilcrow">¶</a></p>
+<p id="section-14.1-8">If <code>UpdateRequest.values</code> is empty, then <code>values</code> is empty and <code>signed_versions</code>
+is zero. If <code>UpdateRequest.values</code> is non-empty, then <code>values</code> contains an array
+of <code>UpdateValue</code> structures with each value and the Service Operator's signature
+over it, computed as described in <a href="#update-format" class="auto internal xref">Section 11.5</a>. The Service Operator signs
+each value in the order they're listed, incrementing the signed version
+counter for the label before computing each signature and using the resulting
+counter value as the version field in <code>UpdateTBS</code>. The <code>signed_version</code> field
+contains the version used to sign the first element of <code>values</code>.<a href="#section-14.1-8" class="pilcrow">¶</a></p>
+<p id="section-14.1-9">The Manager processes a <code>ManagerUpdateRequest</code> as follows:<a href="#section-14.1-9" class="pilcrow">¶</a></p>
+<ol start="1" type="1" class="normal type-1" id="section-14.1-10">
+<li id="section-14.1-10.1">
+            <p id="section-14.1-10.1.1">If <code>greatest_version</code> is less than the current greatest version of the label,
+<code>values</code> is disregarded and the Manager responds with an <code>UpdateResponse</code>
+structure for the already-existing version <code>greatest_version+1</code> and any
+subsequent versions that were created in the same log entry.<a href="#section-14.1-10.1.1" class="pilcrow">¶</a></p>
+</li>
+          <li id="section-14.1-10.2">
+            <p id="section-14.1-10.2.1">If <code>greatest_version</code> matches the current greatest version of the label and
+<code>values</code> is non-empty, then:<a href="#section-14.1-10.2.1" class="pilcrow">¶</a></p>
+<ol start="1" type="1" class="normal type-1" id="section-14.1-10.2.2">
+<li id="section-14.1-10.2.2.1">
+                <p id="section-14.1-10.2.2.1.1">If <code>signed_version</code> is less than or equal to the current greatest version
+of the label, the Manager rejects the request. Otherwise, the Manager
+inserts a sufficient number of "dummy" entries into the prefix tree such
+that the next greatest version of the label to be created is
+<code>signed_version</code>. These dummy entries, which map the VRF output for each
+label-version pair to an all-zero commitment, serve the function of
+skipping the corresponding version counters.<a href="#section-14.1-10.2.2.1.1" class="pilcrow">¶</a></p>
+</li>
+              <li id="section-14.1-10.2.2.2">
+                <p id="section-14.1-10.2.2.2.1">The Manager inserts the new versions of the label into the prefix tree,
+sequences a new log entry, and responds with an <code>UpdateResponse</code>
+structure.<a href="#section-14.1-10.2.2.2.1" class="pilcrow">¶</a></p>
+</li>
+            </ol>
+</li>
+          <li id="section-14.1-10.3">
+            <p id="section-14.1-10.3.1">If <code>greatest_version</code> matches the current greatest version of the label and
+<code>values</code> is empty, or if <code>greatest_version</code> is greater than the current
+greatest version of the label, the Transparency Log rejects the request.<a href="#section-14.1-10.3.1" class="pilcrow">¶</a></p>
+</li>
+        </ol>
+<p id="section-14.1-11">When the Service Operator receives the <code>UpdateResponse</code> from the
+Manager, it verifies it as follows:<a href="#section-14.1-11" class="pilcrow">¶</a></p>
+<ol start="1" type="1" class="normal type-1" id="section-14.1-12">
+<li id="section-14.1-12.1">
+            <p id="section-14.1-12.1.1">If <code>UpdateRequest.greatest_version</code> is less than the confirmed counter, check
+that adding <code>UpdateRequest.greatest_version</code> (or -1, if none was provided) to
+the length of <code>UpdateResponse.values</code> yields a value less than the confirmed
+counter. If not, reject the response. If so, return the <code>UpdateResponse</code> to
+the user.<a href="#section-14.1-12.1.1" class="pilcrow">¶</a></p>
+</li>
+          <li id="section-14.1-12.2">
+            <p id="section-14.1-12.2.1">If <code>UpdateRequest.greatest_version</code> is equal to the confirmed counter, check
+that adding <code>UpdateRequest.greatest_version</code> (or -1, if none was provided) to
+the length of <code>UpdateResponse.values</code> yields a value less than the signed
+counter. If not, reject the response. If so, increment the confirmed counter
+to match this value and return the <code>UpdateResponse</code> to the user.<a href="#section-14.1-12.2.1" class="pilcrow">¶</a></p>
+</li>
+        </ol>
+<p id="section-14.1-13">When the Service Operator receives a <code>SearchRequest</code>, it rejects the request if
+<code>SearchRequest.version</code> is present and greater than the confirmed version for
+the label. Otherwise, it forwards the request to the Manager unchanged. It
+rejects the Manager's <code>SearchResponse</code> if <code>SearchResponse.version</code> is present
+and greater than the confirmed version, and otherwise returns it to the user
+unchanged. As a result, every version of a label that could be provided in
+response to a <code>SearchRequest</code> is one that the Service Operator has received an
+<code>UpdateResponse</code> for and can ensure that the label owner processes.<a href="#section-14.1-13" class="pilcrow">¶</a></p>
+<p id="section-14.1-14">All other requests and responses are forwarded unchanged.<a href="#section-14.1-14" class="pilcrow">¶</a></p>
 </section>
 </div>
 <div id="auditing">
