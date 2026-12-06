@@ -1040,7 +1040,9 @@ as a recursive algorithm, starting with the root log entry:
    only stop condition is having consumed all of the Transparency Log's
    response. The Transparency Log may stop at this point if the greatest version
    of the label present at this log entry is greater than the version advertised
-   by the user, or if a maximum output size has been reached.
+   by the user, if the user's ownership of the label was terminated prior to
+   this point (see {{owner-termination}}), or if a maximum output size has been
+   reached.
 
 5. Obtain a search binary ladder from the current log entry where the target
    version is the greatest version of the label expected to exist at this point
@@ -1070,7 +1072,8 @@ The Service Operator can terminate a user's ownership of a label as of any log
 entry that meets these criteria:
 
 - The log entry is distinguished,
-- the log entry is to the right of the user's starting position, and
+- the log entry is at or to the right of the rightmost distinguished log entry
+  that the user has verified, if any (the starting position in {{owner-state}}),
 - the log entry is to the right of any log entry from which the user has
   processed an `UpdateResponse`.
 
@@ -2550,9 +2553,24 @@ value for each version of a label is authorized.
 
 All user queries specified in {{user-operations}} are initially sent by users
 directly to the Service Operator and are forwarded to the Third-Party Manager if
-they pass access control. While other operations are forwarded by the Service
-Operator unchanged, `UpdateRequest` structures are forwarded to the Third-Party
-Manager with the Service Operator's signature over each new value:
+they pass access control, potentially after some minor processing discussed
+below. The response received back from the Manager is passed back to the user,
+after some further minor processing discussed below.
+
+Internally, the Service Operator stores two counters for each label:
+
+1. The **signed version**. This is the greatest version of the label that the
+   Service Operator has signed.
+2. The **confirmed version**. This is the greatest version of the label that the
+   Service Operator has received an `UpdateResponse` for.
+
+Both counters are initially absent, and an absent counter is considered less
+than every version.
+
+When the Service Operator receives an `UpdateRequest`, it rejects the request if
+`greatest_version` is present and greater than the confirmed version for the
+label. Otherwise, it forwards the request to the Manager as a
+`ManagerUpdateRequest`:
 
 ~~~ tls-presentation
 struct {
@@ -2566,26 +2584,65 @@ struct {
 } ManagerUpdateRequest;
 ~~~
 
-This structure is the same as `UpdateRequest`, except that the `values` field is
-an array of `UpdateValue` structures with the Service Operator's signature over
-each value, computed as described in {{update-format}}.
+If `UpdateRequest.values` is empty, then `values` is empty and `signed_versions`
+is zero. If `UpdateRequest.values` is non-empty, then `values` contains an array
+of `UpdateValue` structures with each value and the Service Operator's signature
+over it, computed as described in {{update-format}}. The Service Operator signs
+each value in the order they're listed, incrementing the signed version
+counter for the label before computing each signature and using the resulting
+counter value as the version field in `UpdateTBS`. The `signed_version` field
+contains the version used to sign the first element of `values`.
 
-This structure also contains a `signed_version` field. If `values` is empty, the
-`signed_version` field is always zero. If `values` is non-empty, the
-`signed_version` field contains the version that was used in the computation of
-the Service Operator's signature over the first element of `values`.
+The Manager processes a `ManagerUpdateRequest` as follows:
 
-If `values` is non-empty and `signed_version` is greater than the next greatest
-version of the label to be created, the Manager inserts a sufficient number
-of "dummy" entries into the Transparency Log's prefix tree such that the next
-greatest version of the label to be created is `signed_version`, before
-inserting the versions requested in the `ManagerUpdateRequest`. These dummy
-entries, which map the VRF output for each label-version pair to an all-zero
-commitment, serve the function of skipping the corresponding version counters.
+1. If `greatest_version` is less than the current greatest version of the label,
+   `values` is disregarded and the Manager responds with an `UpdateResponse`
+   structure for the already-existing version `greatest_version+1` and any
+   subsequent versions that were created in the same log entry.
 
-If `signed_version` is less than the next greatest version of the label to be
-created, this strongly indicates a serious bug in the Service Operator and the
-request is rejected by the Manager.
+2. If `greatest_version` matches the current greatest version of the label and
+   `values` is non-empty, then:
+
+   1. If `signed_version` is less than or equal to the current greatest version
+      of the label, the Manager rejects the request. Otherwise, the Manager
+      inserts a sufficient number of "dummy" entries into the prefix tree such
+      that the next greatest version of the label to be created is
+      `signed_version`. These dummy entries, which map the VRF output for each
+      label-version pair to an all-zero commitment, serve the function of
+      skipping the corresponding version counters.
+
+   2. The Manager inserts the new versions of the label into the prefix tree,
+      sequences a new log entry, and responds with an `UpdateResponse`
+      structure.
+
+3. If `greatest_version` matches the current greatest version of the label and
+   `values` is empty, or if `greatest_version` is greater than the current
+   greatest version of the label, the Transparency Log rejects the request.
+
+When the Service Operator receives the `UpdateResponse` from the
+Manager, it verifies it as follows:
+
+1. If `UpdateRequest.greatest_version` is less than the confirmed counter, check
+   that adding `UpdateRequest.greatest_version` (or -1, if none was provided) to
+   the length of `UpdateResponse.values` yields a value less than the confirmed
+   counter. If not, reject the response. If so, return the `UpdateResponse` to
+   the user.
+2. If `UpdateRequest.greatest_version` is equal to the confirmed counter, check
+   that adding `UpdateRequest.greatest_version` (or -1, if none was provided) to
+   the length of `UpdateResponse.values` yields a value less than the signed
+   counter. If not, reject the response. If so, increment the confirmed counter
+   to match this value and return the `UpdateResponse` to the user.
+
+When the Service Operator receives a `SearchRequest`, it rejects the request if
+`SearchRequest.version` is present and greater than the confirmed version for
+the label. Otherwise, it forwards the request to the Manager unchanged. It
+rejects the Manager's `SearchResponse` if `SearchResponse.version` is present
+and greater than the confirmed version, and otherwise returns it to the user
+unchanged. As a result, every version of a label that could be provided in
+response to a `SearchRequest` is one that the Service Operator has received an
+`UpdateResponse` for and can ensure that the label owner processes.
+
+All other requests and responses are forwarded unchanged.
 
 ## Auditing
 
