@@ -1126,6 +1126,9 @@ the state described in {{update-view-algorithm}}:
    - A monitoring binary ladder targeting any version in the contact monitoring
      map.
 
+6. If the Transparency Log is deployed with a Third-Party Manager, the
+   **greatest version hint**, if any, described in {{management}}.
+
 After executing the algorithm in {{owner-monitor-algorithm}}, the label owner's
 state is updated as follows:
 
@@ -1265,13 +1268,6 @@ to only inform the label owner of the non-malicious value. The second phase is
 verifying how the new versions of the label were created in the claimed log
 entry. This depends on whether the log entry is distinguished or not to minimize
 redundant lookups with the algorithm in {{owner-monitor-algorithm}}.
-
-Note that if a Third-Party Manager is present, desynchronization between the
-Service Operator and the Third-Party Manager can result in "skipped" versions
-(discussed in {{management}}). Skipped versions are inserted into the prefix
-tree with an all-zero commitment value. For the purpose of the algorithm
-described in this section, skipped versions are handled the same as unskipped
-versions.
 
 
 # Walking Distinguished Heads
@@ -2132,8 +2128,9 @@ the label in the binary ladder for the target version, listed in the same order
 that the versions are output by the algorithm in {{binary-ladder}}. The `proof`
 field contains the VRF proof. The `commitment` field contains the commitment to
 the label's value at that version. The `commitment` field is omitted only for
-versions of the label that don't exist and for the target version of the label,
-as the commitment to the target version is computed from `opening` and `value`.
+versions of the label that don't exist and for the target version of the label.
+The commitment to the target version is computed directly from `opening` and
+`value`.
 
 The `search` field contains the output of updating the user's view of the tree
 to match `TreeHead.tree_size` followed by either a fixed-version or
@@ -2332,8 +2329,17 @@ In turn, the Transparency Log responds with an `OwnerMonitorResponse` structure:
 
 ~~~ tls-presentation
 struct {
+  uint64 position;
+  uint32 version;
+} VersionHint;
+
+struct {
   FullTreeHead full_tree_head;
   CombinedTreeProof monitor;
+  select (Configuration.mode) {
+    case thirdPartyManagement:
+      optional<VersionHint> hint;
+  };
 } OwnerMonitorResponse;
 ~~~
 
@@ -2350,6 +2356,8 @@ following these steps:
    tree.
 3. With the candidate root value for the tree, verify `FullTreeHead` as
    described in {{full-tree-head-verification}}.
+4. If a Third-Party Manager is present, process `hint` as described in
+   {{management}}.
 
 Users that previously owned a label continue to submit `OwnerMonitorRequest`
 structures as usual to complete their monitoring of it, as described in
@@ -2412,10 +2420,6 @@ struct {
   FullTreeHead full_tree_head;
 
   uint64 position;
-  select (Configuration.mode) {
-    case thirdPartyManagement:
-      uint32 skipped_versions;
-  };
   LabelValue values<V>;
   UpdateInfo info<V>;
 
@@ -2427,26 +2431,18 @@ struct {
 The `position` field contains the index of the log entry where the new versions
 of the label were inserted. This may or may not be the rightmost log entry.
 
-If a Third-Party Manager is present, the `skipped_versions` field contains the
-number of version counters that were skipped due to desynchronization between
-the Service Operator and the Third-Party Manager (discussed in {{management}}).
-Skipped versions are added to the prefix tree with an all-zero commitment value,
-and are given lower version counters than any unskipped versions created in the
-same log entry.
-
 If `greatest_version` was less than the current greatest version of the label,
 `UpdateResponse.values` contains the values of all of the subsequent versions of
 the label that were created in the log entry `position`, in ascending order by
-version, not including skipped versions. If `UpdateResponse.values` is
-non-empty, this indicates that `UpdateRequest.values` was disregarded by the
-Transparency Log. Conversely, if `UpdateResponse.values` is empty, this
-indicates that all of the new versions of the label in `UpdateRequest.values`
-were successfully created and no versions of the label other than the indicated
-number of skipped versions, followed by those in `UpdateRequest.values`, were
-created in the log entry `position`.
+version. If `UpdateResponse.values` is non-empty, this indicates that
+`UpdateRequest.values` was disregarded by the Transparency Log. Conversely, if
+`UpdateResponse.values` is empty, this indicates that all of the new versions of
+the label in `UpdateRequest.values` were successfully created and no versions of
+the label other than those in `UpdateRequest.values` were created in the log
+entry `position`.
 
-The `info` field contains an `UpdateInfo` for each new and unskipped version of
-the label created in the log entry `position`. The entries of `info` correspond
+The `info` field contains an `UpdateInfo` for each new version of the label
+created in the log entry `position`. The entries of `info` correspond
 to the entries of `UpdateResponse.values` if it is non-empty, and to the entries
 of `UpdateRequest.values` otherwise.
 
@@ -2492,8 +2488,8 @@ response to a single `UpdateRequest`, each corresponding to a subsequent
 
 - `last` set to the tree size of the previously processed `UpdateResponse`
 - `label` set to the same value as the previous `UpdateRequest`
-- `greatest_version` incremented to cover the versions created (including those
-  skipped) by the previously processed `UpdateResponse`
+- `greatest_version` incremented to cover the versions created by the previously
+  processed `UpdateResponse`
 - `values` remains unchanged until the first `UpdateResponse` with an empty
   `values` field is received, and is empty from then on.
 
@@ -2548,93 +2544,148 @@ With the Third-Party Management deployment mode, a third party is responsible
 for the majority of the work of storing and operating the Transparency Log. The
 Service Operator serves only to enforce access control, authorize the addition
 of new versions of labels, and detect the creation of forks by the Third-Party
-Manager. Critically, the Service Operator is trusted to ensure that only one
+Manager. Crucially, the Service Operator is trusted to ensure that only one
 value for each version of a label is authorized.
+
+As part of its job of storing and operating the Transparency Log, the Manager
+may remove label-version pairs from the prefix tree or allow the Service
+Operator to request the removal of label-version pairs from the prefix tree.
+However, the Manager MUST ensure that any given version of a label is present in
+at least one distinguished log entry before it is removed.
 
 All user queries specified in {{user-operations}} are initially sent by users
 directly to the Service Operator and are forwarded to the Third-Party Manager if
 they pass access control, potentially after some minor processing discussed
 below. The response received back from the Manager is passed back to the user,
-after some further minor processing discussed below.
+after some further minor processing.
 
-Internally, the Service Operator stores two counters for each label:
+Internally, the Service Operator stores the following for each label:
 
-1. The **signed version**. This is the greatest version of the label that the
-   Service Operator has signed.
-2. The **confirmed version**. This is the greatest version of the label that the
-   Service Operator has received an `UpdateResponse` for.
+1. The **confirmed version**: the greatest version of the label whose addition
+   to the prefix tree has been confirmed by the Manager, along with the
+   **confirmed position**: the position of the log entry where the confirmed
+   version was created.
+2. The **pending batch**: a hash of the values of new versions of the label that
+   the Service Operator has signed, but whose addition to the log has not yet
+   been confirmed.
 
-Both counters are initially absent, and an absent counter is considered less
-than every version.
+Both are initially absent. An absent confirmed version is considered less than
+every version.
 
-When the Service Operator receives an `UpdateRequest`, it rejects the request if
-`greatest_version` is present and greater than the confirmed version for the
-label. Otherwise, it forwards the request to the Manager as a
-`ManagerUpdateRequest`:
+New versions of a label are created in two steps. First, the Service Operator
+forwards the user's `UpdateRequest` to the Manager, and the Manager confirms
+whether it will accept the request. If so, the Service Operator signs each
+version individually and provides the signatures to the Manager. The Manager
+adds the new versions to the prefix tree and responds with an `UpdateResponse`.
+The Manager only adds the new versions of the label to the tree once it has both
+their values and the Service Operator's signatures over them. This two-step
+submission process allows a Manager to decline to create new versions of a
+label, for example due to their content or size, without the Service Operator
+having already signed them.
 
-~~~ tls-presentation
-struct {
-  optional<uint64> last;
+More specifically, when the Service Operator receives an `UpdateRequest`, it
+processes it by following these steps:
 
-  opaque label<V>;
-  optional<uint32> greatest_version;
-  UpdateValue values<V>;
+1. If the label has a pending batch, resolve it by following these steps:
 
-  uint32 signed_version;
-} ManagerUpdateRequest;
-~~~
+   1. Send the Manager a `ManagerPendingRequest` for the label. The Manager
+      responds with a `ManagerPendingResponse` containing the values that it
+      retained from the last `UpdateRequest` for the label: <!-- TODO: Clearer that these may already be logged? -->
 
-If `greatest_version` is less than the confirmed version or if
-`UpdateRequest.values` is empty, then `values` is empty and `signed_version` is
-zero. Otherwise, `values` contains an array of `UpdateValue` structures with
-each value and the Service Operator's signature over it, computed as described
-in {{update-format}}. The Service Operator signs each value in the order they're
-listed, incrementing the signed version counter for the label before computing
-each signature and using the resulting counter value as the version field in
-`UpdateTBS`. The `signed_version` field contains the version used to sign the
-first element of `values`.
+      ~~~ tls-presentation
+      struct {
+        opaque label<V>;
+      } ManagerPendingRequest;
 
-The Manager processes a `ManagerUpdateRequest` as follows:
+      struct {
+        LabelValue values<V>;
+      } ManagerPendingResponse;
+      ~~~
 
-1. If `greatest_version` is less than the current greatest version of the label,
-   `values` is disregarded and the Manager responds with an `UpdateResponse`
-   structure for the already-existing version `greatest_version+1` and any
-   subsequent versions that were created in the same log entry.
+   2. Verify that the hash of `ManagerPendingResponse.values`, computed with the
+      cipher suite hash function, matches the pending batch. If so, sign the
+      values as described in {{update-format}}, using the version counters that
+      follow the confirmed version in order, and provide the signatures to the
+      Manager with a `ManagerFinalizeRequest`, defined in step 3. As in step 3,
+      the Manager responds with an `UpdateResponse`. However, the Manager
+      constructs the `UpdateResponse` as if `UpdateRequest.last` was absent.
 
-2. If `greatest_version` matches the current greatest version of the label and
-   `values` is non-empty, then:
+   3. Process the `UpdateResponse` as in step 4. Don't return the response to
+      the user; continue to step 2.
 
-   1. If `signed_version` is less than or equal to the current greatest version
-      of the label, the Manager rejects the request. Otherwise, the Manager
-      inserts a sufficient number of "dummy" entries into the prefix tree such
-      that the next greatest version of the label to be created is
-      `signed_version`. These dummy entries, which map the VRF output for each
-      label-version pair to an all-zero commitment, serve the function of
-      skipping the corresponding version counters.
+   If any of these steps fails, an error is returned to the user. If the failure
+   is for any reason other than a temporary communication or service outage,
+   this may be evidence that the Manager has misbehaved.
 
-   2. The Manager inserts the new versions of the label into the prefix tree,
-      sequences a new log entry, and responds with an `UpdateResponse`
-      structure.
+2. If `UpdateRequest.greatest_version` is less than the confirmed version or if
+   `values` is empty, forward the request to the Manager and return the
+   Manager's response to the user.
 
-3. If `greatest_version` matches the current greatest version of the label and
-   `values` is empty, or if `greatest_version` is greater than the current
-   greatest version of the label, the Manager rejects the request.
+3. Otherwise, forward the request to the Manager. The Manager confirms that it
+   will accept the request by responding with a `ManagerConfirmation`:
 
-When the Service Operator receives an `UpdateResponse` from the Manager, it
-computes the greatest version of the label that the `UpdateResponse` shows was
-created or skipped. This is `greatest_version` (or -1, if absent), plus
-`skipped_versions`, plus the length of `UpdateResponse.values` if it is
-non-empty, or the length of `ManagerUpdateRequest.values` otherwise. The Service
-Operator then verifies the `UpdateResponse` as follows:
+   ~~~ tls-presentation
+   struct {} ManagerConfirmation;
+   ~~~
 
-1. If `greatest_version` is less than the confirmed version, verify that the
-   computed version is less than or equal to the confirmed version.
-2. If `greatest_version` is equal to the confirmed version, verify that the
-   computed version is less than or equal to the signed version. Set the
-   confirmed version to the computed version.
+   If the Manager rejects the request or doesn't respond, return a failure to
+   the user. Otherwise, store the hash of `values`, computed with the cipher
+   suite hash function, as the label's pending batch. Then sign each value as
+   described in {{update-format}}, using the version counters that follow the
+   confirmed version in order, and provide the signatures to the Manager in a
+   `ManagerFinalizeRequest`:
 
-If verification fails, the Manager has misbehaved and the `UpdateResponse` is
-rejected. Otherwise, it is returned to the user unchanged.
+   ~~~ tls-presentation
+   struct {
+     UpdateSuffix suffixes<V>;
+   } ManagerFinalizeRequest;
+   ~~~
+
+   The `suffixes` field contains the signature for each new value in the same
+   order as `values`. The Manager responds to a `ManagerFinalizeRequest` with an
+   `UpdateResponse` corresponding the original `UpdateRequest`. If the Manager
+   doesn't respond, return a failure to the user and leave the pending batch in
+   place.
+
+4. Upon receiving an `UpdateResponse` from the Manager, verify that
+   `UpdateResponse.position` is less than the tree size that
+   `UpdateResponse.full_tree_head` corresponds to. Set the confirmed version to
+   the greatest of the new versions, set the confirmed position to
+   `UpdateResponse.position`, and clear the pending batch. Finally, return the
+   `UpdateResponse` to the user.
+
+When the Manager receives an `UpdateRequest` where `greatest_version` matches
+the current greatest version of the label and `values` is non-empty, it doesn't
+create the new versions immediately. Instead, it either explicitly rejects the
+request, or confirms that it will accept it by responding with a
+`ManagerConfirmation`. Before responding with `ManagerConfirmation` to any
+`UpdateRequest`, the Manager MUST perform any validation on the `UpdateRequest`
+that could result in the request being rejected. Afterwards, the Manager may
+fail temporarily, for example by being unavailable, but if it receives the
+corresponding `ManagerFinalizeRequest`, it MUST add the new versions of the
+label to the log. The Manager retains the `UpdateRequest` until either the
+corresponding `ManagerFinalizeRequest` is received, or another `UpdateRequest`
+for the same label is received, indicating that the previous `UpdateRequest` has
+been abandoned.
+
+When the Service Operator receives an `OwnerMonitorResponse` from the Manager,
+it sets `hint` to the label's confirmed version and confirmed position, or
+leaves it absent if the label has no confirmed version, before returning the
+response to the user. If the user's ownership of the label has been terminated,
+the Service Operator instead uses the confirmed version and confirmed position
+as they were when the user's ownership was terminated.
+
+Label owners retain at most one **version hint**, taken from the `hint` field of
+an `OwnerMonitorResponse`. When a label owner receives an `OwnerMonitorResponse`
+where `hint` is present, it retains `hint` as if it doesn't already have one and
+`confirmed.version` is greater than the greatest version of the label that it's
+aware of. Once the label owner's view of the tree contains the log entry at
+`hint.position`, the label owner verifies that the greatest version of the label
+that it's aware of is at least `hint.version`. If so, the label owner discards
+the version hint. If not, this is evidence that the Manager has misbehaved by
+prematurely removing label-version pairs from the log before the label owner has
+had an opportunity to observe them. <!-- TODO: Discard and update in same
+request? -->
 
 When the Service Operator receives a `SearchRequest`, it rejects the request if
 `SearchRequest.version` is present and greater than the confirmed version for
@@ -2642,18 +2693,7 @@ the label. Otherwise, it forwards the request to the Manager unchanged. It
 rejects the Manager's `SearchResponse` if `SearchResponse.version` is present
 and greater than the confirmed version, and otherwise returns it to the user
 unchanged. As a result, every version of a label that could be provided in
-response to a `SearchRequest` is one that the Service Operator has received an
-`UpdateResponse` for and can ensure that the label owner processes.
-
-When the Service Operator receives an `OwnerMonitorRequest`, it rejects the
-request if `greatest_version` is less than the confirmed version or, if the
-user's ownership of the label has been terminated, less than the confirmed
-version at the time of termination. Otherwise, it forwards the request to the
-Manager unchanged. This ensures that the label owner processes every version of
-the label that may have been provided in response to a `SearchRequest`, as
-described in {{updating-a-label}}. A user whose `OwnerMonitorRequest` is
-rejected for this reason obtains the missing versions by submitting an
-`UpdateRequest` with an empty `values` field.
+response to a `SearchRequest` is less than or equal to the confirmed version.
 
 All other requests and responses are forwarded unchanged.
 
