@@ -1073,7 +1073,7 @@ entry that meets these criteria:
 
 - The log entry is distinguished,
 - the log entry is at or to the right of the rightmost distinguished log entry
-  that the user has verified, if any (the starting position in {{owner-state}}),
+  that the user has verified (the starting position in {{owner-state}}), and
 - the log entry is to the right of any log entry from which the user has
   processed an `UpdateResponse`.
 
@@ -2584,14 +2584,15 @@ struct {
 } ManagerUpdateRequest;
 ~~~
 
-If `UpdateRequest.values` is empty, then `values` is empty and `signed_versions`
-is zero. If `UpdateRequest.values` is non-empty, then `values` contains an array
-of `UpdateValue` structures with each value and the Service Operator's signature
-over it, computed as described in {{update-format}}. The Service Operator signs
-each value in the order they're listed, incrementing the signed version
-counter for the label before computing each signature and using the resulting
-counter value as the version field in `UpdateTBS`. The `signed_version` field
-contains the version used to sign the first element of `values`.
+If `greatest_version` is less than the confirmed version or if
+`UpdateRequest.values` is empty, then `values` is empty and `signed_version` is
+zero. Otherwise, `values` contains an array of `UpdateValue` structures with
+each value and the Service Operator's signature over it, computed as described
+in {{update-format}}. The Service Operator signs each value in the order they're
+listed, incrementing the signed version counter for the label before computing
+each signature and using the resulting counter value as the version field in
+`UpdateTBS`. The `signed_version` field contains the version used to sign the
+first element of `values`.
 
 The Manager processes a `ManagerUpdateRequest` as follows:
 
@@ -2617,21 +2618,23 @@ The Manager processes a `ManagerUpdateRequest` as follows:
 
 3. If `greatest_version` matches the current greatest version of the label and
    `values` is empty, or if `greatest_version` is greater than the current
-   greatest version of the label, the Transparency Log rejects the request.
+   greatest version of the label, the Manager rejects the request.
 
-When the Service Operator receives the `UpdateResponse` from the
-Manager, it verifies it as follows:
+When the Service Operator receives an `UpdateResponse` from the Manager, it
+computes the greatest version of the label that the `UpdateResponse` shows was
+created or skipped. This is `greatest_version` (or -1, if absent), plus
+`skipped_versions`, plus the length of `UpdateResponse.values` if it is
+non-empty, or the length of `ManagerUpdateRequest.values` otherwise. The Service
+Operator then verifies the `UpdateResponse` as follows:
 
-1. If `UpdateRequest.greatest_version` is less than the confirmed counter, check
-   that adding `UpdateRequest.greatest_version` (or -1, if none was provided) to
-   the length of `UpdateResponse.values` yields a value less than the confirmed
-   counter. If not, reject the response. If so, return the `UpdateResponse` to
-   the user.
-2. If `UpdateRequest.greatest_version` is equal to the confirmed counter, check
-   that adding `UpdateRequest.greatest_version` (or -1, if none was provided) to
-   the length of `UpdateResponse.values` yields a value less than the signed
-   counter. If not, reject the response. If so, increment the confirmed counter
-   to match this value and return the `UpdateResponse` to the user.
+1. If `greatest_version` is less than the confirmed version, verify that the
+   computed version is less than or equal to the confirmed version.
+2. If `greatest_version` is equal to the confirmed version, verify that the
+   computed version is less than or equal to the signed version. Set the
+   confirmed version to the computed version.
+
+If verification fails, the Manager has misbehaved and the `UpdateResponse` is
+rejected. Otherwise, it is returned to the user unchanged.
 
 When the Service Operator receives a `SearchRequest`, it rejects the request if
 `SearchRequest.version` is present and greater than the confirmed version for
@@ -2641,6 +2644,16 @@ and greater than the confirmed version, and otherwise returns it to the user
 unchanged. As a result, every version of a label that could be provided in
 response to a `SearchRequest` is one that the Service Operator has received an
 `UpdateResponse` for and can ensure that the label owner processes.
+
+When the Service Operator receives an `OwnerMonitorRequest`, it rejects the
+request if `greatest_version` is less than the confirmed version or, if the
+user's ownership of the label has been terminated, less than the confirmed
+version at the time of termination. Otherwise, it forwards the request to the
+Manager unchanged. This ensures that the label owner processes every version of
+the label that may have been provided in response to a `SearchRequest`, as
+described in {{updating-a-label}}. A user whose `OwnerMonitorRequest` is
+rejected for this reason obtains the missing versions by submitting an
+`UpdateRequest` with an empty `values` field.
 
 All other requests and responses are forwarded unchanged.
 
