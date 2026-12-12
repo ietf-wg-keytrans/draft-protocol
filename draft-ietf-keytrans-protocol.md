@@ -889,13 +889,25 @@ inclusion proof if the Transparency Log is behaving honestly.
 
 ## Contact Algorithm
 
-To monitor a given label, users maintain a small amount of state: a map from a
-position in the log to a version counter. The version counter is the greatest
-version of the label proven to exist at that log position. Users initially
-populate this map by setting the position of the terminal log entry of their
-search to map to the version of the label they searched for. A map may track
-several different versions simultaneously if a user has been shown different
-versions of the same label.
+For each label that a user monitors, they retain the following state in
+addition to the state described in {{update-view-algorithm}}:
+
+1. The **monitoring map**: a map from a position in the log to the greatest
+   version of the label proven to exist at that position.
+2. The **version cache**: the VRF output and commitment for each version of the
+   label that would be looked up in a monitoring binary ladder targeting any
+   version in the map.
+
+The monitoring map is initially empty. When a user begins monitoring the
+result of a verified search, they add a mapping from the position of the
+terminal log entry to the version returned by the search. If the version is
+already in the map, the map is left unchanged. Otherwise, if the position is
+already in the map, the greater of the two versions is kept.
+
+The user populates the version cache with the VRF outputs and commitments
+obtained while verifying the search. As the map is updated, the user can
+discard entries that are no longer needed for any of the monitoring binary
+ladders.
 
 To update this map, users receive the most recent tree head from the
 Transparency Log and follow these steps for each entry in the map, from
@@ -1742,7 +1754,8 @@ parent.value = Hash(0x03 || parent.leftChild.value || parent.rightChild.value)
 ~~~
 
 If one of the children does not exist, an all-zero byte string of length
-`Hash.Nh` is used instead.
+`Hash.Nh` is used instead. The root value of an empty prefix tree is also an
+all-zero byte string of length `Hash.Nh`.
 
 # Tree Proofs
 
@@ -1852,7 +1865,11 @@ root's left subtree, its value is listed before any values from nodes that are
 in the root's right subtree, and so on recursively. In the event that a node
 does not exist, an all-zero byte string of length `Hash.Nh` is listed instead.
 
-The proof is verified by hashing together the provided values, in the
+If the prefix tree is empty, the result for each search key is
+`nonInclusionParent` with a `depth` of 0. In this case, `elements` is empty
+and the root value is an all-zero byte string of length `Hash.Nh`.
+
+Otherwise, the proof is verified by hashing together the provided values in the
 left/right arrangement dictated by the bits of the search keys, and checking
 that the result equals the root value of the prefix tree.
 
@@ -2151,6 +2168,9 @@ Users verify a `SearchResponse` by following these steps:
    `search.inclusion` and any previously retained full subtrees of the log tree.
 6. With the candidate root value for the tree, verify `FullTreeHead` as
    described in {{full-tree-head-verification}}.
+7. For each commitment provided in `binary_ladder` or computed in step 3,
+   verify that it matches any commitment previously retained for the same
+   label-version pair in this Transparency Log.
 
 Note that this document doesn't define a way to encode a negative result (for a
 missing label or version) in a `SearchResponse`. This functionality was omitted
@@ -2181,9 +2201,9 @@ struct {
 
 The Transparency Log verifies that each `MonitorMapEntry` in `entries` is sorted
 in ascending order by `position`, that no `position` or `version` is duplicate,
-and that `position` always lies on the direct path of the first log entry to
-contain the associated version of the label. In turn, the Transparency Log
-responds with a `ContactMonitorResponse` structure:
+and that `position` identifies either the first log entry to contain the
+associated version of the label or a log entry on its direct path. In turn,
+the Transparency Log responds with a `ContactMonitorResponse` structure:
 
 ~~~ tls-presentation
 struct {
@@ -2317,8 +2337,8 @@ The Transparency Log verifies an `OwnerMonitorRequest` by following these steps:
 
 1. Verify that each `MonitorMapEntry` in `entries` is sorted in ascending order
    by `position`, that no `position` or `version` is duplicate, and that
-   `position` always lies on the direct path of the first log entry to contain
-   the associated version of the label.
+   `position` identifies either the first log entry to contain the associated
+   version of the label or a log entry on its direct path.
 2. Verify that `start` is either absent, or less than the size of the tree.
 3. Verify that `greatest_version` is either absent, or less than or equal to the
    greatest version of the label. Verify that, if `start` is present and some
