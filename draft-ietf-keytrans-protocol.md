@@ -2594,10 +2594,11 @@ every version.
 
 New versions of a label are created in two steps. First, the Service Operator
 forwards the user's `UpdateRequest` to the Manager, and the Manager confirms
-whether it will accept the request. If so, the Service Operator signs each
-version individually and provides the signatures to the Manager. The Manager
-adds the new versions to the prefix tree and responds with an `UpdateResponse`.
-The Manager only adds the new versions of the label to the tree once it has both
+whether it will accept the request in a `ManagerConfirmation` message. If it
+does, the Service Operator signs each version individually and provides the
+signatures to the Manager in a `ManagerFinalizeRequest`. The Manager adds the
+new versions to the prefix tree and responds with an `UpdateResponse`. The
+Manager only adds the new versions of the label to the tree once it has both
 their values and the Service Operator's signatures over them. This two-step
 submission process allows a Manager to decline to create new versions of a
 label, for example due to their content or size, without the Service Operator
@@ -2609,8 +2610,13 @@ processes it by following these steps:
 1. If the label has a pending batch, resolve it by following these steps:
 
    1. Send the Manager a `ManagerPendingRequest` for the label. The Manager
-      responds with a `ManagerPendingResponse` containing the values that it
-      retained from the last `UpdateRequest` for the label: <!-- TODO: Clearer that these may already be logged? -->
+      responds with a `ManagerPendingResponse` containing the values from the
+      last `UpdateRequest` for the label that it responded to with a
+      `ManagerConfirmation`. These values may still be pending if the Manager
+      never received the corresponding `ManagerFinalizeRequest`, or they may
+      have already been added to the log if the `ManagerFinalizeRequest` was
+      received by the Manager but the `UpdateResponse` was not received by the
+      Service Operator.
 
       ~~~ tls-presentation
       struct {
@@ -2627,19 +2633,23 @@ processes it by following these steps:
       values as described in {{update-format}}, using the version counters that
       follow the confirmed version in order, and provide the signatures to the
       Manager with a `ManagerFinalizeRequest`, defined in step 3. As in step 3,
-      the Manager responds with an `UpdateResponse`. However, the Manager
-      constructs the `UpdateResponse` as if `UpdateRequest.last` was absent.
+      the Manager responds with an `UpdateResponse`.
+
+      If the values have already been added to the log, the Manager doesn't add
+      them again, and its `UpdateResponse` instead refers to the log entry where
+      they were first added. In either case, the Manager constructs the
+      `UpdateResponse` as if `UpdateRequest.last` was absent.
 
    3. Process the `UpdateResponse` as in step 4. Don't return the response to
       the user; continue to step 2.
 
    If any of these steps fails, an error is returned to the user. If the failure
    is for any reason other than a temporary communication or service outage,
-   this may be evidence that the Manager has misbehaved.
+   this may be evidence of Manager misbehavior.
 
 2. If `UpdateRequest.greatest_version` is less than the confirmed version or if
    `values` is empty, forward the request to the Manager and return the
-   Manager's response to the user.
+   Manager's response to the user unchanged.
 
 3. Otherwise, forward the request to the Manager. The Manager confirms that it
    will accept the request by responding with a `ManagerConfirmation`:
@@ -2662,10 +2672,9 @@ processes it by following these steps:
    ~~~
 
    The `suffixes` field contains the signature for each new value in the same
-   order as `values`. The Manager responds to a `ManagerFinalizeRequest` with an
-   `UpdateResponse` corresponding the original `UpdateRequest`. If the Manager
-   doesn't respond, return a failure to the user and leave the pending batch in
-   place.
+   order as `values`. The Manager responds with an `UpdateResponse`
+   corresponding the original `UpdateRequest`. If the Manager doesn't respond,
+   return a failure to the user and leave the pending batch in place.
 
 4. Upon receiving an `UpdateResponse` from the Manager, verify that
    `UpdateResponse.position` is less than the tree size that
@@ -2674,38 +2683,37 @@ processes it by following these steps:
    `UpdateResponse.position`, and clear the pending batch. Finally, return the
    `UpdateResponse` to the user.
 
-When the Manager receives an `UpdateRequest` where `greatest_version` matches
-the current greatest version of the label and `values` is non-empty, it doesn't
-create the new versions immediately. Instead, it either explicitly rejects the
-request, or confirms that it will accept it by responding with a
-`ManagerConfirmation`. Before responding with `ManagerConfirmation` to any
-`UpdateRequest`, the Manager MUST perform any validation on the `UpdateRequest`
-that could result in the request being rejected. Afterwards, the Manager may
-fail temporarily, for example by being unavailable, but if it receives the
-corresponding `ManagerFinalizeRequest`, it MUST add the new versions of the
-label to the log. The Manager retains the `UpdateRequest` until either the
-corresponding `ManagerFinalizeRequest` is received, or another `UpdateRequest`
-for the same label is received, indicating that the previous `UpdateRequest` has
-been abandoned.
+Before responding with `ManagerConfirmation` to any `UpdateRequest`, the Manager
+MUST perform any validation on the `UpdateRequest` that could result in the
+request being rejected. Afterwards, the Manager may fail temporarily, for
+example by being unavailable, but if it receives the corresponding
+`ManagerFinalizeRequest`, it MUST add the new versions of the label to the log.
+The Manager retains the `UpdateRequest` until either the corresponding
+`ManagerFinalizeRequest` is received, or another `UpdateRequest` for the same
+label is received, indicating that the previous `UpdateRequest` was abandoned.
 
-When the Service Operator receives an `OwnerMonitorResponse` from the Manager,
-it sets `hint` to the label's confirmed version and confirmed position, or
-leaves it absent if the label has no confirmed version, before returning the
-response to the user. If the user's ownership of the label has been terminated,
-the Service Operator instead uses the confirmed version and confirmed position
-as they were when the user's ownership was terminated.
+When the Service Operator receives an `OwnerInitRequest from a user, it forwards
+it to the Manager unchanged. When it receives the `OwnerMonitorResponse` back
+from the Manager, it sets `hint` to the label's confirmed version and confirmed
+position, or leaves it absent if the label has no confirmed version, before
+returning the response to the user. If the user's ownership of the label has
+been terminated, the Service Operator instead uses the confirmed version and
+confirmed position as they were when the user's ownership was terminated.
 
-Label owners retain at most one **version hint**, taken from the `hint` field of
-an `OwnerMonitorResponse`. When a label owner receives an `OwnerMonitorResponse`
-where `hint` is present, it retains `hint` as if it doesn't already have one and
-`confirmed.version` is greater than the greatest version of the label that it's
-aware of. Once the label owner's view of the tree contains the log entry at
-`hint.position`, the label owner verifies that the greatest version of the label
-that it's aware of is at least `hint.version`. If so, the label owner discards
-the version hint. If not, this is evidence that the Manager has misbehaved by
-prematurely removing label-version pairs from the log before the label owner has
-had an opportunity to observe them. <!-- TODO: Discard and update in same
-request? -->
+<!-- Label owners retain at most one **version hint**, taken from the `hint` field of
+an `OwnerMonitorResponse`. When a label owner receives an
+`OwnerMonitorResponse`, it follows these steps:
+
+1. If the label owner has a version hint and its view of the tree contains the
+   log entry at the version hint's position, verify that the greatest version of
+   the label that the label owner is aware of is at least the version hint's
+   version. If so, discard the version hint. If not, this is evidence that the
+   Manager has misbehaved by prematurely removing label-version pairs from the
+   log before the label owner has had an opportunity to observe them.
+
+2. If `hint` is present, the label owner doesn't have a version hint, and
+   `hint.version` is greater than the greatest version of the label that the
+   label owner is aware of, retain `hint` as the version hint. -->
 
 When the Service Operator receives a `SearchRequest`, it rejects the request if
 `SearchRequest.version` is present and greater than the confirmed version for
