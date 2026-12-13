@@ -1139,7 +1139,7 @@ the state described in {{update-view-algorithm}}:
      map.
 
 6. If the Transparency Log is deployed with a Third-Party Manager, the
-   **greatest version hint**, if any, described in {{management}}.
+   **version hint**, if any, described in {{owner-monitor-operation}}.
 
 After executing the algorithm in {{owner-monitor-algorithm}}, the label owner's
 state is updated as follows:
@@ -1161,9 +1161,10 @@ state is updated as follows:
   entries are only added to the version cache by the algorithm in
   {{update-algorithm}}.
 
-The contact monitoring map is the only piece of owner state that is not modified
-by {{owner-monitor-algorithm}}. It is instead maintained by the algorithm in
-{{contact-algorithm}}.
+The contact monitoring map and the version hint are the only pieces of owner
+state that are not modified by {{owner-monitor-algorithm}}. The contact
+monitoring map is instead maintained by the algorithm in {{contact-algorithm}},
+and the version hint as described in {{owner-monitor-operation}}.
 
 # Updating a Label
 
@@ -2306,7 +2307,7 @@ will be empty and `binary_ladder` will contain only the VRF proof for version
 zero (with no commitment). All versions of the label are processed by the user
 through the algorithm in {{updating-a-label}}.
 
-## Owner Monitoring
+## Owner Monitoring {#owner-monitor-operation}
 
 Users that wish to monitor a label they own submit an `OwnerMonitorRequest` to
 the Transparency Log containing the label they wish to monitor and their current
@@ -2376,8 +2377,28 @@ following these steps:
    tree.
 3. With the candidate root value for the tree, verify `FullTreeHead` as
    described in {{full-tree-head-verification}}.
-4. If a Third-Party Manager is present, process `hint` as described in
-   {{management}}.
+4. If a Third-Party Manager is present, label owners retain at most one
+   **version hint**, taken from the `hint` field of an `OwnerMonitorResponse`,
+   and update it by following these steps:
+
+   1. If the label owner has a version hint and the version hint's position is
+      less than or equal to the label owner's starting position (as updated in
+      step 1), verify that the greatest version of the label that the label
+      owner is aware of is at least the version hint's version. If so, discard
+      the version hint.
+
+   2. If `hint` is present, the label owner doesn't have a version hint, and
+      `hint.position` is less than or equal to the label owner's starting
+      position, verify that the greatest version of the label that the label
+      owner is aware of is at least `hint.version`.
+
+   3. If `hint` is present, the label owner doesn't have a version hint, and
+      `hint.position` is greater than the label owner's starting position,
+      retain `hint` as the version hint.
+
+   If the above verification fails, this may be evidence that the Manager has
+   misbehaved by prematurely removing label-version pairs from the log before
+   the label owner has had an opportunity to observe them.
 
 Users that previously owned a label continue to submit `OwnerMonitorRequest`
 structures as usual to complete their monitoring of it, as described in
@@ -2692,28 +2713,14 @@ The Manager retains the `UpdateRequest` until either the corresponding
 `ManagerFinalizeRequest` is received, or another `UpdateRequest` for the same
 label is received, indicating that the previous `UpdateRequest` was abandoned.
 
-When the Service Operator receives an `OwnerInitRequest from a user, it forwards
-it to the Manager unchanged. When it receives the `OwnerMonitorResponse` back
-from the Manager, it sets `hint` to the label's confirmed version and confirmed
-position, or leaves it absent if the label has no confirmed version, before
-returning the response to the user. If the user's ownership of the label has
-been terminated, the Service Operator instead uses the confirmed version and
-confirmed position as they were when the user's ownership was terminated.
-
-<!-- Label owners retain at most one **version hint**, taken from the `hint` field of
-an `OwnerMonitorResponse`. When a label owner receives an
-`OwnerMonitorResponse`, it follows these steps:
-
-1. If the label owner has a version hint and its view of the tree contains the
-   log entry at the version hint's position, verify that the greatest version of
-   the label that the label owner is aware of is at least the version hint's
-   version. If so, discard the version hint. If not, this is evidence that the
-   Manager has misbehaved by prematurely removing label-version pairs from the
-   log before the label owner has had an opportunity to observe them.
-
-2. If `hint` is present, the label owner doesn't have a version hint, and
-   `hint.version` is greater than the greatest version of the label that the
-   label owner is aware of, retain `hint` as the version hint. -->
+When the Service Operator receives an `OwnerMonitorRequest` from a user, it
+forwards it to the Manager unchanged. When it receives the
+`OwnerMonitorResponse` back from the Manager, it sets `hint` to be the label's
+confirmed version and confirmed position, or leaves it absent if the label has
+no confirmed version, before returning the response to the user. If the user's
+ownership of the label has been terminated, the Service Operator instead uses
+the confirmed version and confirmed position as they were at the user's ending
+position.
 
 When the Service Operator receives a `SearchRequest`, it rejects the request if
 `SearchRequest.version` is present and greater than the confirmed version for
