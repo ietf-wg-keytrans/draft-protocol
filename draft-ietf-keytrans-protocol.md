@@ -753,9 +753,21 @@ would've started their search at an expired root log entry.
 
 Regardless of how the user arrived at the expired log entry, the user's next
 step is always to recurse to the log entry's right child (if one exists) without
-receiving a binary ladder. This allows the Transparency Log to prune large
-sections of the log tree and any versions of the prefix tree that are older
-than the defined maximum lifetime. <!-- TODO: Clearer rules on retention -->
+receiving a binary ladder. As a result, a fixed-version search never requires a
+binary ladder from an expired log entry, and the only expired log entries that
+it inspects are the rightmost expired log entry and those in that log entry's
+direct path.
+
+This allows the Transparency Log to delete most of the data related to expired
+log entries. Specifically, it may delete:
+
+- Any prefix tree node that is not part of the prefix tree of an unexpired log
+  entry.
+- Any log entry other than the rightmost expired log entry and those in that log
+  entry's direct path.
+- The value of any log tree node whose subtree contains only expired log
+  entries, unless the node is in the copath of an expired log entry that must be
+  retained.
 
 ## Algorithm {#fv-algorithm}
 
