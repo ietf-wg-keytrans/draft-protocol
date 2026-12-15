@@ -896,13 +896,13 @@ addition to the state described in {{update-view-algorithm}}:
    version of the label proven to exist at that position.
 2. The **version cache**: the VRF output and commitment for each version of the
    label that would be looked up in a monitoring binary ladder targeting any
-   version in the map.
+   version in the monitoring map.
 
-The monitoring map is initially empty. When a user begins monitoring the
-result of a verified search, they add a mapping from the position of the
-terminal log entry to the version returned by the search. If the version is
-already in the map, the map is left unchanged. Otherwise, if the position is
-already in the map, the greater of the two versions is kept.
+The monitoring map is initially empty. When a user verifies a search for a label
+in Contact Monitoring mode, they add a mapping from the position of the terminal
+log entry to the version returned by the search. If the version is already in
+the map, the map is left unchanged. Otherwise, if the position is already in the
+map, the greater of the two versions is kept.
 
 The user populates the version cache with the VRF outputs and commitments
 obtained while verifying the search. As the map is updated, the user can
@@ -2162,16 +2162,16 @@ Users verify a `SearchResponse` by following these steps:
 3. Compute the VRF output for each version of the label from the proofs in
    `binary_ladder`. Compute the commitment to the value of the target version
    with `opening` and `value`.
-4. If `SearchRequest.version` is absent, verify the proof in `search` as
+4. For each commitment provided in `binary_ladder` or computed in step 3,
+   verify that it matches any commitment previously retained for the same
+   label-version pair.
+5. If `SearchRequest.version` is absent, verify the proof in `search` as
    described in {{gv-algorithm}}. Otherwise, verify the proof in `search` as
    described in {{fv-algorithm}}.
-5. Compute a candidate root value for the tree from the proof in
+6. Compute a candidate root value for the tree from the proof in
    `search.inclusion` and any previously retained full subtrees of the log tree.
-6. With the candidate root value for the tree, verify `FullTreeHead` as
+7. With the candidate root value for the tree, verify `FullTreeHead` as
    described in {{full-tree-head-verification}}.
-7. For each commitment provided in `binary_ladder` or computed in step 3,
-   verify that it matches any commitment previously retained for the same
-   label-version pair in this Transparency Log.
 
 Note that this document doesn't define a way to encode a negative result (for a
 missing label or version) in a `SearchResponse`. This functionality was omitted
@@ -2257,9 +2257,10 @@ struct {
 ~~~
 
 If `start` is absent, the user wishes to own the label from the start of the
-log's existence. If `start` is present, the Transparency Log verifies that it
-identifies a log entry that is unexpired and distinguished. In turn, the
-Transparency Log responds with an `OwnerInitResponse` structure:
+log's existence, and the Transparency Log verifies that the leftmost
+distinguished log entry is unexpired. If `start` is present, the Transparency
+Log verifies that it identifies a log entry that is unexpired and distinguished.
+In turn, the Transparency Log responds with an `OwnerInitResponse` structure:
 
 ~~~ tls-presentation
 struct {
