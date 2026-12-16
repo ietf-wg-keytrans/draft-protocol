@@ -327,7 +327,7 @@ search key), or a parent node that lacks the desired child.
 Key:   00010 00101 10001 10111 11011
 Value:     A     B     C     D     E
 ~~~
-{: title="A prefix tree containing five entries."}
+{: title="A prefix tree containing five leaves."}
 
 New key-value pairs are added to the tree by searching it according to the same process.
 If the search terminates at a parent without a left or right child, a new leaf
@@ -2866,6 +2866,58 @@ have the ability to authenticate specific users to the Transparency Log. To
 mitigate these limitations, users SHOULD contact the Transparency Log over a
 protocol that provides transport-layer encryption and an appropriate level of
 authentication for both parties.
+
+## Padding
+
+As mentioned in {{Section 8.2 of ARCH}}, a Transparency Log may obscure the size
+of its user base and the rate at which labels are updated by inserting random
+leaves, referred to as padding, into the prefix tree. Padding leaves added to a
+Transparency Log's prefix tree are indistinguishable from leaves added in
+response to "real" activity. However, these leaves may become distinguishable
+when they are removed, if the Transparency Log removes padding leaves
+differently than it removes real label-version pairs. For example, if padding
+leaves are always removed after a fixed amount of time, then any leaf that is
+removed before then or is not removed past that point is easily inferred to be
+real.
+
+This is most obviously a concern for Transparency Logs deployed with a
+Third-Party Auditor. The `AuditorUpdate` structure provides the auditor with the
+VRF output of every leaf that is added to or removed from the prefix tree in a
+given log entry, which allows the auditor to link each removal to the log entry
+where the removed leaf was added, and to see exactly which leaves are removed
+together. However, users in every deployment mode are able to make similar
+observations of the prefix tree: the shape of the proofs they receive reveals
+the approximate number of leaves it contains, changes in the same search's
+copath over time reveals the approximate number of changes that have occured,
+and a `nonInclusionLeaf` result reveals an individual leaf that the user may
+continue to observe over time. As a result, properly removing padding is
+important regardless of deployment mode.
+
+The recommended approach is for the Transparency Log to choose a series of ages
+and, for each age, choose how many of the leaves added in a log entry will be
+kept once that log entry reaches that age. For example, if every log entry adds
+100 leaves to the prefix tree, the Transparency Log might keep 70 of them after
+one week, 30 after one month, and 10 after one year. The first age needs to be
+long enough that the log entry will have been included in a distinguished log
+entry. Leaves are generally not removed at any other time unless removal is
+deemed necessary for legal compliance or a similar external reason.
+
+When a log entry reaches one of the chosen ages, the Transparency Log looks at
+the leaves that were added in that log entry and are still in the prefix tree.
+It keeps every real label-version pair that is still needed, such as those in
+the search binary ladder for the label's greatest version, and removes every
+real label-version pair that is no longer needed. It then randomly removes
+padding leaves, stopping once the number of leaves originally added in the log
+entry that are still in the prefix tree matches the number chosen for that age.
+Real label-version pairs that are no longer needed are never kept in place of
+padding: some observers, such as the label's owner, can recognize them, and
+whether they were kept could reveal how much padding was added.
+
+This pattern of deletions reveals nothing about real activity, since when leaves
+are removed depends only on when they were added, and how many leaves remain is
+decided in advance. This holds as long as the real label-version pairs that are
+still needed never exceed the number chosen for that age, and there is always
+enough padding left to make up the difference.
 
 
 # IANA Considerations
