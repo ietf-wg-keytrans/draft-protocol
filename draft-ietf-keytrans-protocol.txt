@@ -5,7 +5,7 @@
 KEYTRANS Working Group                                      B. McMillion
 Internet-Draft                                               Independent
 Intended status: Standards Track                               F. Linker
-Expires: 16 June 2027                                   13 December 2026
+Expires: 19 June 2027                                   16 December 2026
 
 
                        Key Transparency Protocol
@@ -54,7 +54,7 @@ Status of This Memo
    time.  It is inappropriate to use Internet-Drafts as reference
    material or to cite them other than as "work in progress."
 
-   This Internet-Draft will expire on 16 June 2027.
+   This Internet-Draft will expire on 19 June 2027.
 
 Copyright Notice
 
@@ -125,6 +125,7 @@ Table of Contents
      14.1.  Management
      14.2.  Auditing
    15. Security Considerations
+     15.1.  Padding
    16. IANA Considerations
      16.1.  KT Cipher Suites
      16.2.  KT Designated Expert Pool
@@ -390,7 +391,7 @@ Table of Contents
    Key:   00010 00101 10001 10111 11011
    Value:     A     B     C     D     E
 
-              Figure 5: A prefix tree containing five entries.
+              Figure 5: A prefix tree containing five leaves.
 
    New key-value pairs are added to the tree by searching it according
    to the same process.  If the search terminates at a parent without a
@@ -865,10 +866,24 @@ Table of Contents
 
    Regardless of how the user arrived at the expired log entry, the
    user's next step is always to recurse to the log entry's right child
-   (if one exists) without receiving a binary ladder.  This allows the
-   Transparency Log to prune large sections of the log tree and any
-   versions of the prefix tree that are older than the defined maximum
-   lifetime.
+   (if one exists) without receiving a binary ladder.  As a result, a
+   fixed-version search never requires a binary ladder from an expired
+   log entry, and the only expired log entries that it inspects are the
+   rightmost expired log entry and those in that log entry's direct
+   path.
+
+   This allows the Transparency Log to delete most of the data related
+   to expired log entries.  Specifically, it may delete:
+
+   *  Any prefix tree node that is not part of the prefix tree of an
+      unexpired log entry.
+
+   *  Any log entry other than the rightmost expired log entry and those
+      in that log entry's direct path.
+
+   *  The value of any log tree node whose subtree contains only expired
+      log entries, unless the node is in the copath of an expired log
+      entry that must be retained.
 
 7.2.  Algorithm
 
@@ -1024,14 +1039,14 @@ Table of Contents
 
    2.  The *version cache*: the VRF output and commitment for each
        version of the label that would be looked up in a monitoring
-       binary ladder targeting any version in the map.
+       binary ladder targeting any version in the monitoring map.
 
-   The monitoring map is initially empty.  When a user begins monitoring
-   the result of a verified search, they add a mapping from the position
-   of the terminal log entry to the version returned by the search.  If
-   the version is already in the map, the map is left unchanged.
-   Otherwise, if the position is already in the map, the greater of the
-   two versions is kept.
+   The monitoring map is initially empty.  When a user verifies a search
+   for a label in Contact Monitoring mode, they add a mapping from the
+   position of the terminal log entry to the version returned by the
+   search.  If the version is already in the map, the map is left
+   unchanged.  Otherwise, if the position is already in the map, the
+   greater of the two versions is kept.
 
    The user populates the version cache with the VRF outputs and
    commitments obtained while verifying the search.  As the map is
@@ -2410,20 +2425,20 @@ Table of Contents
        proofs in binary_ladder.  Compute the commitment to the value of
        the target version with opening and value.
 
-   4.  If SearchRequest.version is absent, verify the proof in search as
+   4.  For each commitment provided in binary_ladder or computed in step
+       3, verify that it matches any commitment previously retained for
+       the same label-version pair.
+
+   5.  If SearchRequest.version is absent, verify the proof in search as
        described in Section 6.3.  Otherwise, verify the proof in search
        as described in Section 7.2.
 
-   5.  Compute a candidate root value for the tree from the proof in
+   6.  Compute a candidate root value for the tree from the proof in
        search.inclusion and any previously retained full subtrees of the
        log tree.
 
-   6.  With the candidate root value for the tree, verify FullTreeHead
+   7.  With the candidate root value for the tree, verify FullTreeHead
        as described in Section 11.4.
-
-   7.  For each commitment provided in binary_ladder or computed in step
-       3, verify that it matches any commitment previously retained for
-       the same label-version pair in this Transparency Log.
 
    Note that this document doesn't define a way to encode a negative
    result (for a missing label or version) in a SearchResponse.  This
@@ -2509,10 +2524,11 @@ Table of Contents
    } OwnerInitRequest;
 
    If start is absent, the user wishes to own the label from the start
-   of the log's existence.  If start is present, the Transparency Log
-   verifies that it identifies a log entry that is unexpired and
-   distinguished.  In turn, the Transparency Log responds with an
-   OwnerInitResponse structure:
+   of the log's existence, and the Transparency Log verifies that the
+   leftmost distinguished log entry is unexpired.  If start is present,
+   the Transparency Log verifies that it identifies a log entry that is
+   unexpired and distinguished.  In turn, the Transparency Log responds
+   with an OwnerInitResponse structure:
 
    struct {
      FullTreeHead full_tree_head;
@@ -3156,6 +3172,66 @@ Table of Contents
    limitations, users SHOULD contact the Transparency Log over a
    protocol that provides transport-layer encryption and an appropriate
    level of authentication for both parties.
+
+15.1.  Padding
+
+   As mentioned in Section 8.2 of [ARCH], a Transparency Log may obscure
+   the size of its user base and the rate at which labels are updated by
+   inserting random leaves, referred to as padding, into the prefix
+   tree.  Padding leaves added to a Transparency Log's prefix tree are
+   indistinguishable from leaves added in response to "real" activity.
+   However, these leaves may become distinguishable when they are
+   removed, if the Transparency Log removes padding leaves differently
+   than it removes real label-version pairs.  For example, if padding
+   leaves are always removed after a fixed amount of time, then any leaf
+   that is removed before then or is not removed past that point is
+   easily inferred to be real.
+
+   This is most obviously a concern for Transparency Logs deployed with
+   a Third-Party Auditor.  The AuditorUpdate structure provides the
+   auditor with the VRF output of every leaf that is added to or removed
+   from the prefix tree in a given log entry, which allows the auditor
+   to link each removal to the log entry where the removed leaf was
+   added, and to see exactly which leaves are removed together.
+   However, users in every deployment mode are able to make similar
+   observations of the prefix tree: the shape of the proofs they receive
+   reveals the approximate number of leaves it contains, changes in the
+   same search's copath over time reveals the approximate number of
+   changes that have occured, and a nonInclusionLeaf result reveals an
+   individual leaf that the user may continue to observe over time.  As
+   a result, properly removing padding is important regardless of
+   deployment mode.
+
+   The recommended approach is for the Transparency Log to choose a
+   series of ages and, for each age, choose how many of the leaves added
+   in a log entry will be kept once that log entry reaches that age.
+   For example, if every log entry adds 100 leaves to the prefix tree,
+   the Transparency Log might keep 70 of them after one week, 30 after
+   one month, and 10 after one year.  The first age needs to be long
+   enough that the log entry will have been included in a distinguished
+   log entry.  Leaves are generally not removed at any other time unless
+   removal is deemed necessary for legal compliance or a similar
+   external reason.
+
+   When a log entry reaches one of the chosen ages, the Transparency Log
+   looks at the leaves that were added in that log entry and are still
+   in the prefix tree.  It keeps every real label-version pair that is
+   still needed, such as those in the search binary ladder for the
+   label's greatest version, and removes every real label-version pair
+   that is no longer needed.  It then randomly removes padding leaves,
+   stopping once the number of leaves originally added in the log entry
+   that are still in the prefix tree matches the number chosen for that
+   age.  Real label-version pairs that are no longer needed are never
+   kept in place of padding: some observers, such as the label's owner,
+   can recognize them, and whether they were kept could reveal how much
+   padding was added.
+
+   This pattern of deletions reveals nothing about real activity, since
+   when leaves are removed depends only on when they were added, and how
+   many leaves remain is decided in advance.  This holds as long as the
+   real label-version pairs that are still needed never exceed the
+   number chosen for that age, and there is always enough padding left
+   to make up the difference.
 
 16.  IANA Considerations
 

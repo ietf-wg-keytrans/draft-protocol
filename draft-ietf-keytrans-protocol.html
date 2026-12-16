@@ -1052,7 +1052,7 @@ svg {
 </tr></thead>
 <tfoot><tr>
 <td class="left">McMillion &amp; Linker</td>
-<td class="center">Expires 16 June 2027</td>
+<td class="center">Expires 19 June 2027</td>
 <td class="right">[Page]</td>
 </tr></tfoot>
 </table>
@@ -1065,12 +1065,12 @@ svg {
 <dd class="internet-draft">draft-ietf-keytrans-protocol-latest</dd>
 <dt class="label-published">Published:</dt>
 <dd class="published">
-<time datetime="2026-12-13" class="published">13 December 2026</time>
+<time datetime="2026-12-16" class="published">16 December 2026</time>
     </dd>
 <dt class="label-intended-status">Intended Status:</dt>
 <dd class="intended-status">Standards Track</dd>
 <dt class="label-expires">Expires:</dt>
-<dd class="expires"><time datetime="2027-06-16">16 June 2027</time></dd>
+<dd class="expires"><time datetime="2027-06-19">19 June 2027</time></dd>
 <dt class="label-authors">Authors:</dt>
 <dd class="authors">
 <div class="author">
@@ -1129,7 +1129,7 @@ timely manner.<a href="#section-abstract-1" class="pilcrow">¶</a></p>
         time. It is inappropriate to use Internet-Drafts as reference
         material or to cite them other than as "work in progress."<a href="#section-boilerplate.1-3" class="pilcrow">¶</a></p>
 <p id="section-boilerplate.1-4">
-        This Internet-Draft will expire on 16 June 2027.<a href="#section-boilerplate.1-4" class="pilcrow">¶</a></p>
+        This Internet-Draft will expire on 19 June 2027.<a href="#section-boilerplate.1-4" class="pilcrow">¶</a></p>
 </section>
 </div>
 <div id="copyright">
@@ -1340,6 +1340,11 @@ timely manner.<a href="#section-abstract-1" class="pilcrow">¶</a></p>
 </li>
           <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.15">
             <p id="section-toc.1-1.15.1"><a href="#section-15" class="auto internal xref">15</a>. <a href="#name-security-considerations" class="internal xref">Security Considerations</a></p>
+<ul class="compact toc ulBare ulEmpty">
+<li class="compact toc ulBare ulEmpty" id="section-toc.1-1.15.2.1">
+                <p id="section-toc.1-1.15.2.1.1"><a href="#section-15.1" class="auto internal xref">15.1</a>.  <a href="#name-padding" class="internal xref">Padding</a></p>
+</li>
+            </ul>
 </li>
           <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.16">
             <p id="section-toc.1-1.16.1"><a href="#section-16" class="auto internal xref">16</a>. <a href="#name-iana-considerations" class="internal xref">IANA Considerations</a></p>
@@ -1761,7 +1766,7 @@ search key), or a parent node that lacks the desired child.<a href="#section-3.3
 </div>
 </div>
 <figcaption><a href="#figure-5" class="selfRef">Figure 5</a>:
-<a href="#name-a-prefix-tree-containing-fi" class="selfRef">A prefix tree containing five entries.</a>
+<a href="#name-a-prefix-tree-containing-fi" class="selfRef">A prefix tree containing five leaves.</a>
           </figcaption></figure>
 <p id="section-3.3-6">New key-value pairs are added to the tree by searching it according to the same process.
 If the search terminates at a parent without a left or right child, a new leaf
@@ -2336,9 +2341,27 @@ Alternatively, the root log entry might be expired, in which case the user
 would've started their search at an expired root log entry.<a href="#section-7.1-2" class="pilcrow">¶</a></p>
 <p id="section-7.1-3">Regardless of how the user arrived at the expired log entry, the user's next
 step is always to recurse to the log entry's right child (if one exists) without
-receiving a binary ladder. This allows the Transparency Log to prune large
-sections of the log tree and any versions of the prefix tree that are older
-than the defined maximum lifetime.<a href="#section-7.1-3" class="pilcrow">¶</a></p>
+receiving a binary ladder. As a result, a fixed-version search never requires a
+binary ladder from an expired log entry, and the only expired log entries that
+it inspects are the rightmost expired log entry and those in that log entry's
+direct path.<a href="#section-7.1-3" class="pilcrow">¶</a></p>
+<p id="section-7.1-4">This allows the Transparency Log to delete most of the data related to expired
+log entries. Specifically, it may delete:<a href="#section-7.1-4" class="pilcrow">¶</a></p>
+<ul class="normal">
+<li class="normal" id="section-7.1-5.1">
+            <p id="section-7.1-5.1.1">Any prefix tree node that is not part of the prefix tree of an unexpired log
+entry.<a href="#section-7.1-5.1.1" class="pilcrow">¶</a></p>
+</li>
+          <li class="normal" id="section-7.1-5.2">
+            <p id="section-7.1-5.2.1">Any log entry other than the rightmost expired log entry and those in that log
+entry's direct path.<a href="#section-7.1-5.2.1" class="pilcrow">¶</a></p>
+</li>
+          <li class="normal" id="section-7.1-5.3">
+            <p id="section-7.1-5.3.1">The value of any log tree node whose subtree contains only expired log
+entries, unless the node is in the copath of an expired log entry that must be
+retained.<a href="#section-7.1-5.3.1" class="pilcrow">¶</a></p>
+</li>
+        </ul>
 </section>
 </div>
 <div id="fv-algorithm">
@@ -2507,14 +2530,14 @@ version of the label proven to exist at that position.<a href="#section-8.2-2.1.
           <li id="section-8.2-2.2">
             <p id="section-8.2-2.2.1">The <strong>version cache</strong>: the VRF output and commitment for each version of the
 label that would be looked up in a monitoring binary ladder targeting any
-version in the map.<a href="#section-8.2-2.2.1" class="pilcrow">¶</a></p>
+version in the monitoring map.<a href="#section-8.2-2.2.1" class="pilcrow">¶</a></p>
 </li>
         </ol>
-<p id="section-8.2-3">The monitoring map is initially empty. When a user begins monitoring the
-result of a verified search, they add a mapping from the position of the
-terminal log entry to the version returned by the search. If the version is
-already in the map, the map is left unchanged. Otherwise, if the position is
-already in the map, the greater of the two versions is kept.<a href="#section-8.2-3" class="pilcrow">¶</a></p>
+<p id="section-8.2-3">The monitoring map is initially empty. When a user verifies a search for a label
+in Contact Monitoring mode, they add a mapping from the position of the terminal
+log entry to the version returned by the search. If the version is already in
+the map, the map is left unchanged. Otherwise, if the position is already in the
+map, the greater of the two versions is kept.<a href="#section-8.2-3" class="pilcrow">¶</a></p>
 <p id="section-8.2-4">The user populates the version cache with the VRF outputs and commitments
 obtained while verifying the search. As the map is updated, the user can
 discard entries that are no longer needed for any of the monitoring binary
@@ -4116,22 +4139,22 @@ that no commitment value is provided for the target version.<a href="#section-13
 with <code>opening</code> and <code>value</code>.<a href="#section-13.1-9.3.1" class="pilcrow">¶</a></p>
 </li>
           <li id="section-13.1-9.4">
-            <p id="section-13.1-9.4.1">If <code>SearchRequest.version</code> is absent, verify the proof in <code>search</code> as
-described in <a href="#gv-algorithm" class="auto internal xref">Section 6.3</a>. Otherwise, verify the proof in <code>search</code> as
-described in <a href="#fv-algorithm" class="auto internal xref">Section 7.2</a>.<a href="#section-13.1-9.4.1" class="pilcrow">¶</a></p>
+            <p id="section-13.1-9.4.1">For each commitment provided in <code>binary_ladder</code> or computed in step 3,
+verify that it matches any commitment previously retained for the same
+label-version pair.<a href="#section-13.1-9.4.1" class="pilcrow">¶</a></p>
 </li>
           <li id="section-13.1-9.5">
-            <p id="section-13.1-9.5.1">Compute a candidate root value for the tree from the proof in
-<code>search.inclusion</code> and any previously retained full subtrees of the log tree.<a href="#section-13.1-9.5.1" class="pilcrow">¶</a></p>
+            <p id="section-13.1-9.5.1">If <code>SearchRequest.version</code> is absent, verify the proof in <code>search</code> as
+described in <a href="#gv-algorithm" class="auto internal xref">Section 6.3</a>. Otherwise, verify the proof in <code>search</code> as
+described in <a href="#fv-algorithm" class="auto internal xref">Section 7.2</a>.<a href="#section-13.1-9.5.1" class="pilcrow">¶</a></p>
 </li>
           <li id="section-13.1-9.6">
-            <p id="section-13.1-9.6.1">With the candidate root value for the tree, verify <code>FullTreeHead</code> as
-described in <a href="#full-tree-head-verification" class="auto internal xref">Section 11.4</a>.<a href="#section-13.1-9.6.1" class="pilcrow">¶</a></p>
+            <p id="section-13.1-9.6.1">Compute a candidate root value for the tree from the proof in
+<code>search.inclusion</code> and any previously retained full subtrees of the log tree.<a href="#section-13.1-9.6.1" class="pilcrow">¶</a></p>
 </li>
           <li id="section-13.1-9.7">
-            <p id="section-13.1-9.7.1">For each commitment provided in <code>binary_ladder</code> or computed in step 3,
-verify that it matches any commitment previously retained for the same
-label-version pair in this Transparency Log.<a href="#section-13.1-9.7.1" class="pilcrow">¶</a></p>
+            <p id="section-13.1-9.7.1">With the candidate root value for the tree, verify <code>FullTreeHead</code> as
+described in <a href="#full-tree-head-verification" class="auto internal xref">Section 11.4</a>.<a href="#section-13.1-9.7.1" class="pilcrow">¶</a></p>
 </li>
         </ol>
 <p id="section-13.1-10">Note that this document doesn't define a way to encode a negative result (for a
@@ -4231,9 +4254,10 @@ struct {
 </pre><a href="#section-13.3-2" class="pilcrow">¶</a>
 </div>
 <p id="section-13.3-3">If <code>start</code> is absent, the user wishes to own the label from the start of the
-log's existence. If <code>start</code> is present, the Transparency Log verifies that it
-identifies a log entry that is unexpired and distinguished. In turn, the
-Transparency Log responds with an <code>OwnerInitResponse</code> structure:<a href="#section-13.3-3" class="pilcrow">¶</a></p>
+log's existence, and the Transparency Log verifies that the leftmost
+distinguished log entry is unexpired. If <code>start</code> is present, the Transparency
+Log verifies that it identifies a log entry that is unexpired and distinguished.
+In turn, the Transparency Log responds with an <code>OwnerInitResponse</code> structure:<a href="#section-13.3-3" class="pilcrow">¶</a></p>
 <div class="lang-tls-presentation sourcecode" id="section-13.3-4">
 <pre>
 struct {
@@ -4918,6 +4942,58 @@ have the ability to authenticate specific users to the Transparency Log. To
 mitigate these limitations, users <span class="bcp14">SHOULD</span> contact the Transparency Log over a
 protocol that provides transport-layer encryption and an appropriate level of
 authentication for both parties.<a href="#section-15-5" class="pilcrow">¶</a></p>
+<div id="padding">
+<section id="section-15.1">
+        <h3 id="name-padding">
+<a href="#section-15.1" class="section-number selfRef">15.1. </a><a href="#name-padding" class="section-name selfRef">Padding</a>
+        </h3>
+<p id="section-15.1-1">As mentioned in <span><a href="https://datatracker.ietf.org/doc/html/draft-ietf-keytrans-architecture-13#section-8.2" class="relref">Section 8.2</a> of [<a href="#ARCH" class="cite xref">ARCH</a>]</span>, a Transparency Log may obscure the size
+of its user base and the rate at which labels are updated by inserting random
+leaves, referred to as padding, into the prefix tree. Padding leaves added to a
+Transparency Log's prefix tree are indistinguishable from leaves added in
+response to "real" activity. However, these leaves may become distinguishable
+when they are removed, if the Transparency Log removes padding leaves
+differently than it removes real label-version pairs. For example, if padding
+leaves are always removed after a fixed amount of time, then any leaf that is
+removed before then or is not removed past that point is easily inferred to be
+real.<a href="#section-15.1-1" class="pilcrow">¶</a></p>
+<p id="section-15.1-2">This is most obviously a concern for Transparency Logs deployed with a
+Third-Party Auditor. The <code>AuditorUpdate</code> structure provides the auditor with the
+VRF output of every leaf that is added to or removed from the prefix tree in a
+given log entry, which allows the auditor to link each removal to the log entry
+where the removed leaf was added, and to see exactly which leaves are removed
+together. However, users in every deployment mode are able to make similar
+observations of the prefix tree: the shape of the proofs they receive reveals
+the approximate number of leaves it contains, changes in the same search's
+copath over time reveals the approximate number of changes that have occured,
+and a <code>nonInclusionLeaf</code> result reveals an individual leaf that the user may
+continue to observe over time. As a result, properly removing padding is
+important regardless of deployment mode.<a href="#section-15.1-2" class="pilcrow">¶</a></p>
+<p id="section-15.1-3">The recommended approach is for the Transparency Log to choose a series of ages
+and, for each age, choose how many of the leaves added in a log entry will be
+kept once that log entry reaches that age. For example, if every log entry adds
+100 leaves to the prefix tree, the Transparency Log might keep 70 of them after
+one week, 30 after one month, and 10 after one year. The first age needs to be
+long enough that the log entry will have been included in a distinguished log
+entry. Leaves are generally not removed at any other time unless removal is
+deemed necessary for legal compliance or a similar external reason.<a href="#section-15.1-3" class="pilcrow">¶</a></p>
+<p id="section-15.1-4">When a log entry reaches one of the chosen ages, the Transparency Log looks at
+the leaves that were added in that log entry and are still in the prefix tree.
+It keeps every real label-version pair that is still needed, such as those in
+the search binary ladder for the label's greatest version, and removes every
+real label-version pair that is no longer needed. It then randomly removes
+padding leaves, stopping once the number of leaves originally added in the log
+entry that are still in the prefix tree matches the number chosen for that age.
+Real label-version pairs that are no longer needed are never kept in place of
+padding: some observers, such as the label's owner, can recognize them, and
+whether they were kept could reveal how much padding was added.<a href="#section-15.1-4" class="pilcrow">¶</a></p>
+<p id="section-15.1-5">This pattern of deletions reveals nothing about real activity, since when leaves
+are removed depends only on when they were added, and how many leaves remain is
+decided in advance. This holds as long as the real label-version pairs that are
+still needed never exceed the number chosen for that age, and there is always
+enough padding left to make up the difference.<a href="#section-15.1-5" class="pilcrow">¶</a></p>
+</section>
+</div>
 </section>
 </div>
 <div id="iana-considerations">
