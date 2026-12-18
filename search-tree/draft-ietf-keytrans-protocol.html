@@ -1052,7 +1052,7 @@ svg {
 </tr></thead>
 <tfoot><tr>
 <td class="left">McMillion &amp; Linker</td>
-<td class="center">Expires 20 June 2027</td>
+<td class="center">Expires 21 June 2027</td>
 <td class="right">[Page]</td>
 </tr></tfoot>
 </table>
@@ -1065,12 +1065,12 @@ svg {
 <dd class="internet-draft">draft-ietf-keytrans-protocol-latest</dd>
 <dt class="label-published">Published:</dt>
 <dd class="published">
-<time datetime="2026-12-17" class="published">17 December 2026</time>
+<time datetime="2026-12-18" class="published">18 December 2026</time>
     </dd>
 <dt class="label-intended-status">Intended Status:</dt>
 <dd class="intended-status">Standards Track</dd>
 <dt class="label-expires">Expires:</dt>
-<dd class="expires"><time datetime="2027-06-20">20 June 2027</time></dd>
+<dd class="expires"><time datetime="2027-06-21">21 June 2027</time></dd>
 <dt class="label-authors">Authors:</dt>
 <dd class="authors">
 <div class="author">
@@ -1129,7 +1129,7 @@ timely manner.<a href="#section-abstract-1" class="pilcrow">¶</a></p>
         time. It is inappropriate to use Internet-Drafts as reference
         material or to cite them other than as "work in progress."<a href="#section-boilerplate.1-3" class="pilcrow">¶</a></p>
 <p id="section-boilerplate.1-4">
-        This Internet-Draft will expire on 20 June 2027.<a href="#section-boilerplate.1-4" class="pilcrow">¶</a></p>
+        This Internet-Draft will expire on 21 June 2027.<a href="#section-boilerplate.1-4" class="pilcrow">¶</a></p>
 </section>
 </div>
 <div id="copyright">
@@ -1708,50 +1708,51 @@ values that the verifier retained.<a href="#section-3.2-11" class="pilcrow">¶</
         <h3 id="name-prefix-tree">
 <a href="#section-3.3" class="section-number selfRef">3.3. </a><a href="#name-prefix-tree" class="section-name selfRef">Prefix Tree</a>
         </h3>
-<p id="section-3.3-1">Prefix trees store a mapping between search keys and their corresponding values,
-with the ability to efficiently prove that a search key's value was looked up
-correctly.<a href="#section-3.3-1" class="pilcrow">¶</a></p>
-<p id="section-3.3-2">A prefix tree is a binary search tree. Each leaf node represents a specific
-mapping from a search key to a value. Each parent node has exactly two children
-and a <em>separator</em>. A separator is a byte string that is greater than every
-search key in the subtree headed by the parent's left child, and less than or
-equal to every search key in the subtree headed by the parent's right child.
-Search keys and separators are compared as byte strings, where a byte string
-that is a proper prefix of another sorts first.<a href="#section-3.3-2" class="pilcrow">¶</a></p>
+<p id="section-3.3-1">Prefix trees are binary search trees that store a mapping between search keys
+and their corresponding values, with the ability to efficiently prove that a
+search key's value was looked up correctly.<a href="#section-3.3-1" class="pilcrow">¶</a></p>
+<p id="section-3.3-2">Each leaf node represents a specific mapping from a search key to a value. Each
+parent node has exactly two children and a <em>separator</em>. A separator is a byte
+string that is greater than every search key in the subtree headed by the
+parent's left child, and less than or equal to every search key in the subtree
+headed by the parent's right child. Search keys and separators are compared as
+byte strings, where a byte string that is a proper prefix of another sorts
+first.<a href="#section-3.3-2" class="pilcrow">¶</a></p>
 <p id="section-3.3-3">A prefix tree can be searched by starting at the root node and moving to the
 left child if the search key is less than the root's separator, or the right
-child otherwise. This is then repeated at each parent node until the search
-terminates at a leaf node (which may or may not be for the desired search key).<a href="#section-3.3-3" class="pilcrow">¶</a></p>
+child otherwise. This is then repeated recursively until the search terminates
+at a leaf node, which may or may not be for the desired search key.<a href="#section-3.3-3" class="pilcrow">¶</a></p>
 <span id="name-a-prefix-tree-containing-fo"></span><figure id="figure-5">
           <div id="section-3.3-4.1">
             <div class="alignLeft art-svg artwork" id="section-3.3-4.1.1">
-<svg xmlns="http://www.w3.org/2000/svg" version="1.1" height="192" width="296" viewBox="0 0 296 192" class="diagram" text-anchor="middle" font-family="monospace" font-size="13px" stroke-linecap="round">
-                <path d="M 112,112 L 112,128" fill="none" stroke="black"></path>
-                <path d="M 176,48 L 176,64" fill="none" stroke="black"></path>
-                <path d="M 240,112 L 240,128" fill="none" stroke="black"></path>
-                <path d="M 120,64 L 232,64" fill="none" stroke="black"></path>
-                <path d="M 88,128 L 136,128" fill="none" stroke="black"></path>
-                <path d="M 216,128 L 264,128" fill="none" stroke="black"></path>
-                <path d="M 136,128 L 144,144" fill="none" stroke="black"></path>
-                <path d="M 232,64 L 240,80" fill="none" stroke="black"></path>
-                <path d="M 264,128 L 272,144" fill="none" stroke="black"></path>
-                <path d="M 80,144 L 88,128" fill="none" stroke="black"></path>
-                <path d="M 112,80 L 120,64" fill="none" stroke="black"></path>
-                <path d="M 208,144 L 216,128" fill="none" stroke="black"></path>
+<svg xmlns="http://www.w3.org/2000/svg" version="1.1" height="192" width="344" viewBox="0 0 344 192" class="diagram" text-anchor="middle" font-family="monospace" font-size="13px" stroke-linecap="round">
+                <path d="M 160,112 L 160,128" fill="none" stroke="black"></path>
+                <path d="M 224,48 L 224,64" fill="none" stroke="black"></path>
+                <path d="M 288,112 L 288,128" fill="none" stroke="black"></path>
+                <path d="M 168,64 L 280,64" fill="none" stroke="black"></path>
+                <path d="M 136,128 L 184,128" fill="none" stroke="black"></path>
+                <path d="M 264,128 L 312,128" fill="none" stroke="black"></path>
+                <path d="M 184,128 L 192,144" fill="none" stroke="black"></path>
+                <path d="M 280,64 L 288,80" fill="none" stroke="black"></path>
+                <path d="M 312,128 L 320,144" fill="none" stroke="black"></path>
+                <path d="M 128,144 L 136,128" fill="none" stroke="black"></path>
+                <path d="M 160,80 L 168,64" fill="none" stroke="black"></path>
+                <path d="M 256,144 L 264,128" fill="none" stroke="black"></path>
                 <g class="text">
-                  <text x="176" y="36">[c]</text>
-                  <text x="112" y="100">[b]</text>
-                  <text x="240" y="100">[d]</text>
-                  <text x="20" y="164">Key:</text>
-                  <text x="80" y="164">alice</text>
-                  <text x="144" y="164">bob</text>
-                  <text x="208" y="164">carol</text>
-                  <text x="276" y="164">dave</text>
+                  <text x="224" y="36">[c]</text>
+                  <text x="160" y="100">[b]</text>
+                  <text x="288" y="100">[d]</text>
+                  <text x="28" y="164">Search</text>
+                  <text x="76" y="164">Key:</text>
+                  <text x="128" y="164">alice</text>
+                  <text x="192" y="164">bob</text>
+                  <text x="256" y="164">carol</text>
+                  <text x="324" y="164">dave</text>
                   <text x="28" y="180">Value:</text>
-                  <text x="80" y="180">A</text>
-                  <text x="144" y="180">B</text>
-                  <text x="208" y="180">C</text>
-                  <text x="272" y="180">D</text>
+                  <text x="128" y="180">A</text>
+                  <text x="192" y="180">B</text>
+                  <text x="256" y="180">C</text>
+                  <text x="320" y="180">D</text>
                 </g>
               </svg><a href="#section-3.3-4.1.1" class="pilcrow">¶</a>
 </div>
@@ -1759,80 +1760,91 @@ terminates at a leaf node (which may or may not be for the desired search key).<
 <figcaption><a href="#figure-5" class="selfRef">Figure 5</a>:
 <a href="#name-a-prefix-tree-containing-fo" class="selfRef">A prefix tree containing four leaves. Separators are shown in brackets.</a>
           </figcaption></figure>
-<p id="section-3.3-5">The Transparency Log controls the balance of the tree through the separators
+<p id="section-3.3-5">New mappings are added to the tree by searching it according to the same
+process. If the tree is empty, the new leaf becomes the root. Otherwise, the
+leaf where the search terminates is replaced by a new parent node, whose
+children are that leaf and a new leaf for the new key-value pair, ordered by
+search key. The Transparency Log may then rebalance the tree.<a href="#section-3.3-5" class="pilcrow">¶</a></p>
+<p id="section-3.3-6">An existing key-value pair may be removed from the tree by removing the
+corresponding leaf node. If the leaf is the root, the tree becomes empty.
+Otherwise, the removed leaf's sibling replaces its parent, moving the sibling up
+one level in the tree, and the parent's separator is discarded. As with
+additions, the Transparency Log may then rebalance the tree.<a href="#section-3.3-6" class="pilcrow">¶</a></p>
+<p id="section-3.3-7">Rebalancing the tree means rearranging some of its parent nodes, without
+changing the leaves or their order, so that leaves are not unnecessarily deep.
+The Transparency Log controls the balance of the tree through the separators
 that it chooses for each parent node. The Transparency Log is able to choose
-separators in any manner it finds appropriate; other participants do not
-restrict its choices. A Third-Party Auditor only verifies that the resulting
-tree is a valid binary search tree with the expected contents, described further
-in <a href="#auditing" class="auto internal xref">Section 14.2</a>.<a href="#section-3.3-5" class="pilcrow">¶</a></p>
-<p id="section-3.3-6">In some cipher suites, search keys are chosen to be indistinguishable from
-random and in a way that is unpredictable to outside parties. When using one of
-these cipher suites, the Transparency Log <span class="bcp14">MAY</span> leave the tree unbalanced. In this
-case, the average leaf's depth will be approximately the logarithm of the total
-number of leaves, and the deepest leaf will be twice as deep as the average
-leaf.<a href="#section-3.3-6" class="pilcrow">¶</a></p>
-<p id="section-3.3-7">When not using one of these cipher suites, the Transparency Log <span class="bcp14">SHOULD</span> actively
+separators in any manner it finds appropriate. Other participants do not
+restrict its choices as long as specific leaves remain present in the tree and
+it remains possible to find them through the search process described above.<a href="#section-3.3-7" class="pilcrow">¶</a></p>
+<p id="section-3.3-8">In some cipher suites, search keys are chosen in a way that is indistinguishable
+from random and unpredictable to outside parties. When using one of these cipher
+suites, the Transparency Log <span class="bcp14">MAY</span> leave the tree unbalanced. In this case, the
+average leaf's depth will be approximately the logarithm of the total number of
+leaves, and the deepest leaf will be twice as deep as the average leaf.<a href="#section-3.3-8" class="pilcrow">¶</a></p>
+<p id="section-3.3-9">When not using one of these cipher suites, the Transparency Log <span class="bcp14">SHOULD</span> actively
 balance the tree to prevent arbitrarily long search paths from being created.
-Using an AVL tree is <span class="bcp14">RECOMMENDED</span> due to its very low worst-case bound, and the
+Using an AVL tree is <span class="bcp14">RECOMMENDED</span> due to its low worst-case bound and the
 practical difficulty for an adversary to intentionally cause a worst-case tree
-structure.<a href="#section-3.3-7" class="pilcrow">¶</a></p>
+structure.<a href="#section-3.3-9" class="pilcrow">¶</a></p>
 <span id="name-the-previous-prefix-tree-af"></span><figure id="figure-6">
-          <div id="section-3.3-8.1">
-            <div class="alignLeft art-svg artwork" id="section-3.3-8.1.1">
-<svg xmlns="http://www.w3.org/2000/svg" version="1.1" height="256" width="360" viewBox="0 0 360 256" class="diagram" text-anchor="middle" font-family="monospace" font-size="13px" stroke-linecap="round">
-                <path d="M 80,160 L 80,208" fill="none" stroke="black"></path>
-                <path d="M 112,112 L 112,128" fill="none" stroke="black"></path>
-                <path d="M 144,160 L 144,208" fill="none" stroke="black"></path>
-                <path d="M 200,48 L 200,64" fill="none" stroke="black"></path>
-                <path d="M 240,176 L 240,192" fill="none" stroke="black"></path>
-                <path d="M 288,112 L 288,128" fill="none" stroke="black"></path>
-                <path d="M 336,160 L 336,208" fill="none" stroke="black"></path>
-                <path d="M 120,64 L 280,64" fill="none" stroke="black"></path>
-                <path d="M 88,128 L 136,128" fill="none" stroke="black"></path>
-                <path d="M 248,128 L 328,128" fill="none" stroke="black"></path>
-                <path d="M 216,192 L 264,192" fill="none" stroke="black"></path>
-                <path d="M 136,128 L 144,144" fill="none" stroke="black"></path>
-                <path d="M 264,192 L 272,208" fill="none" stroke="black"></path>
-                <path d="M 280,64 L 288,80" fill="none" stroke="black"></path>
-                <path d="M 328,128 L 336,144" fill="none" stroke="black"></path>
-                <path d="M 80,144 L 88,128" fill="none" stroke="black"></path>
-                <path d="M 112,80 L 120,64" fill="none" stroke="black"></path>
-                <path d="M 208,208 L 216,192" fill="none" stroke="black"></path>
-                <path d="M 240,144 L 248,128" fill="none" stroke="black"></path>
+          <div id="section-3.3-10.1">
+            <div class="alignLeft art-svg artwork" id="section-3.3-10.1.1">
+<svg xmlns="http://www.w3.org/2000/svg" version="1.1" height="256" width="408" viewBox="0 0 408 256" class="diagram" text-anchor="middle" font-family="monospace" font-size="13px" stroke-linecap="round">
+                <path d="M 128,160 L 128,208" fill="none" stroke="black"></path>
+                <path d="M 160,112 L 160,128" fill="none" stroke="black"></path>
+                <path d="M 192,160 L 192,208" fill="none" stroke="black"></path>
+                <path d="M 248,48 L 248,64" fill="none" stroke="black"></path>
+                <path d="M 288,176 L 288,192" fill="none" stroke="black"></path>
+                <path d="M 336,112 L 336,128" fill="none" stroke="black"></path>
+                <path d="M 384,160 L 384,208" fill="none" stroke="black"></path>
+                <path d="M 168,64 L 328,64" fill="none" stroke="black"></path>
+                <path d="M 136,128 L 184,128" fill="none" stroke="black"></path>
+                <path d="M 296,128 L 376,128" fill="none" stroke="black"></path>
+                <path d="M 264,192 L 312,192" fill="none" stroke="black"></path>
+                <path d="M 184,128 L 192,144" fill="none" stroke="black"></path>
+                <path d="M 312,192 L 320,208" fill="none" stroke="black"></path>
+                <path d="M 328,64 L 336,80" fill="none" stroke="black"></path>
+                <path d="M 376,128 L 384,144" fill="none" stroke="black"></path>
+                <path d="M 128,144 L 136,128" fill="none" stroke="black"></path>
+                <path d="M 160,80 L 168,64" fill="none" stroke="black"></path>
+                <path d="M 256,208 L 264,192" fill="none" stroke="black"></path>
+                <path d="M 288,144 L 296,128" fill="none" stroke="black"></path>
                 <g class="text">
-                  <text x="200" y="36">[c]</text>
-                  <text x="112" y="100">[b]</text>
-                  <text x="288" y="100">[d]</text>
-                  <text x="240" y="164">[cat]</text>
-                  <text x="20" y="228">Key:</text>
-                  <text x="80" y="228">alice</text>
-                  <text x="144" y="228">bob</text>
-                  <text x="208" y="228">carol</text>
-                  <text x="272" y="228">cat</text>
-                  <text x="340" y="228">dave</text>
+                  <text x="248" y="36">[c]</text>
+                  <text x="160" y="100">[b]</text>
+                  <text x="336" y="100">[d]</text>
+                  <text x="288" y="164">[cat]</text>
+                  <text x="28" y="228">Search</text>
+                  <text x="76" y="228">Key:</text>
+                  <text x="128" y="228">alice</text>
+                  <text x="192" y="228">bob</text>
+                  <text x="256" y="228">carol</text>
+                  <text x="320" y="228">cat</text>
+                  <text x="388" y="228">dave</text>
                   <text x="28" y="244">Value:</text>
-                  <text x="80" y="244">A</text>
-                  <text x="144" y="244">B</text>
-                  <text x="208" y="244">C</text>
-                  <text x="272" y="244">E</text>
-                  <text x="336" y="244">D</text>
+                  <text x="128" y="244">A</text>
+                  <text x="192" y="244">B</text>
+                  <text x="256" y="244">C</text>
+                  <text x="320" y="244">E</text>
+                  <text x="384" y="244">D</text>
                 </g>
-              </svg><a href="#section-3.3-8.1.1" class="pilcrow">¶</a>
+              </svg><a href="#section-3.3-10.1.1" class="pilcrow">¶</a>
 </div>
 </div>
 <figcaption><a href="#figure-6" class="selfRef">Figure 6</a>:
 <a href="#name-the-previous-prefix-tree-af" class="selfRef">The previous prefix tree after adding the key-value pair: cat -&gt; E.</a>
           </figcaption></figure>
-<p id="section-3.3-9">The value of a leaf node is the encoded key-value pair, while the value of a
-parent node is the hash of the combined values of its left and right children
-and its separator.<a href="#section-3.3-9" class="pilcrow">¶</a></p>
-<p id="section-3.3-10">An inclusion proof is given by providing the leaf value, along with the
+<p id="section-3.3-11">The value of a leaf node is a hash of its key-value pair, while the value of a
+parent node is the hash of the combined values of its separator and its left and
+right children.<a href="#section-3.3-11" class="pilcrow">¶</a></p>
+<p id="section-3.3-12">An inclusion proof is given by providing the leaf value, along with the
 separator of each parent node and the value of each copath node along the search
 path. A non-inclusion proof is given by providing an inclusion proof that
 follows the path for the intended search key, but ends at a leaf for a different
 search key. In either case, the proof is verified by hashing together the leaf
 with the separators and copath values and checking that the result equals the
-root value of the tree.<a href="#section-3.3-10" class="pilcrow">¶</a></p>
+root value of the tree.<a href="#section-3.3-12" class="pilcrow">¶</a></p>
 </section>
 </div>
 <div id="combined-tree">
@@ -1856,15 +1868,20 @@ tree, a log tree contains a record of each version of the prefix tree along with
 the timestamp of when it was published. With some caveats, this combined
 structure supports both efficient consistency proofs and can be efficiently
 searched.<a href="#section-3.4-2" class="pilcrow">¶</a></p>
-<p id="section-3.4-3">Note that, while a Transparency Log implementation would likely maintain a
-single logical prefix tree, every modification to the prefix tree changes its
-root value, and the updated root value is then stored in the log tree. As part
-of the protocol, the Transparency Log is often required to perform lookups in
-different versions of the prefix tree. Different versions of the prefix tree are
-identified by the log entry where their root value was stored.<a href="#section-3.4-3" class="pilcrow">¶</a></p>
+<p id="section-3.4-3">The search key for a label-version pair is computed with a function specified by
+the Transparency Log's cipher suite, as described in <a href="#cipher-suites" class="auto internal xref">Section 11.1</a>. Users
+may not be able to execute this function themselves. To allow users to learn the
+search key for a label-version pair and verify that it's correct, the
+Transparency Log provides them with a <strong>search key proof</strong>. If users are able to
+compute search keys themselves, search key proofs are empty.<a href="#section-3.4-3" class="pilcrow">¶</a></p>
+<p id="section-3.4-4">Modifying the prefix tree changes its root value, and the updated root value is
+then stored in a new log entry. While a Transparency Log implementation would
+likely maintain a single logical prefix tree, the protocol often requires it to
+perform lookups in different versions of the prefix tree. Each version is
+identified by the log entry where its root value was stored.<a href="#section-3.4-4" class="pilcrow">¶</a></p>
 <span id="name-an-example-evolution-of-the"></span><figure id="figure-7">
-          <div id="section-3.4-4.1">
-            <div class="alignLeft art-svg artwork" id="section-3.4-4.1.1">
+          <div id="section-3.4-5.1">
+            <div class="alignLeft art-svg artwork" id="section-3.4-5.1.1">
 <svg xmlns="http://www.w3.org/2000/svg" version="1.1" height="112" width="560" viewBox="0 0 560 112" class="diagram" text-anchor="middle" font-family="monospace" font-size="13px" stroke-linecap="round">
                 <path d="M 72,32 L 72,48" fill="none" stroke="black"></path>
                 <path d="M 360,32 L 360,48" fill="none" stroke="black"></path>
@@ -1897,18 +1914,16 @@ identified by the log entry where their root value was stored.<a href="#section-
                   <text x="464" y="100">(T_n+1,</text>
                   <text x="528" y="100">PT_n+1)</text>
                 </g>
-              </svg><a href="#section-3.4-4.1.1" class="pilcrow">¶</a>
+              </svg><a href="#section-3.4-5.1.1" class="pilcrow">¶</a>
 </div>
 </div>
 <figcaption><a href="#figure-7" class="selfRef">Figure 7</a>:
 <a href="#name-an-example-evolution-of-the" class="selfRef">An example evolution of the log tree in the combined tree structure. Every new log entry added contains the timestamp T_n of when it was created and the new prefix tree root hash PT_n.</a>
           </figcaption></figure>
-<p id="section-3.4-5">It's also worth noting that an arbitrary number of label-version pairs can be
-added or removed from the prefix tree between subsequent log entries. That is,
-the Transparency Log is not constrained to making one change to the prefix tree
-per log entry. This allows changes to the prefix tree to be efficiently batched,
-and batching prefix tree modifications allows Transparency Logs to achieve
-significantly higher throughput than they otherwise would be able to.<a href="#section-3.4-5" class="pilcrow">¶</a></p>
+<p id="section-3.4-6">An arbitrary number of label-version pairs can be added to or removed from the
+prefix tree between subsequent log entries. Batching modifications together in
+this way allows Transparency Logs to achieve significantly higher throughput
+than if each log entry were limited to a single change.<a href="#section-3.4-6" class="pilcrow">¶</a></p>
 </section>
 </div>
 </section>
@@ -3208,13 +3223,12 @@ cryptographic computations:<a href="#section-11.1-1" class="pilcrow">¶</a></p>
           <li class="normal" id="section-11.1-2.3">
             <p id="section-11.1-2.3.1">A <strong>search key function</strong> that deterministically maps a label-version pair to
 a search key in the prefix tree. If this function requires a private key,
-meaning that users can't execute it themselves, the Transparency Log must also
-be able to output a proof, verified with a public key, that it executed the
-function correctly.<a href="#section-11.1-2.3.1" class="pilcrow">¶</a></p>
+meaning that users can't execute it themselves, the cipher suite also
+specifies how to produce a search key proof and how to verify it with the
+corresponding public key.<a href="#section-11.1-2.3.1" class="pilcrow">¶</a></p>
 </li>
           <li class="normal" id="section-11.1-2.4">
-            <p id="section-11.1-2.4.1"><code>Np</code>: The size in bytes of a proof that the search key function was executed
-correctly.<a href="#section-11.1-2.4.1" class="pilcrow">¶</a></p>
+            <p id="section-11.1-2.4.1"><code>Np</code>: The size in bytes of a search key proof<a href="#section-11.1-2.4.1" class="pilcrow">¶</a></p>
 </li>
           <li class="normal" id="section-11.1-2.5">
             <p id="section-11.1-2.5.1"><code>Nc</code>: The size in bytes of commitment openings<a href="#section-11.1-2.5.1" class="pilcrow">¶</a></p>
@@ -3230,8 +3244,9 @@ Operator and the Third Party, if one is present.<a href="#section-11.1-3" class=
 (VRF) to preserve the privacy of labels. However, some cipher suites defined in
 this document use the identity function as their search key function. These
 cipher suites provide no privacy for labels and are only suitable for
-applications where the Transparency Log's contents are public. In these cipher
-suites, <code>Np</code> is 0 and <code>Configuration.search_key_public_key</code> is always empty.<a href="#section-11.1-4" class="pilcrow">¶</a></p>
+applications where the set of labels in the Transparency Log is public. In
+these cipher suites, <code>Np</code> is 0 and <code>Configuration.search_key_public_key</code> is
+always empty.<a href="#section-11.1-4" class="pilcrow">¶</a></p>
 <p id="section-11.1-5">Throughout the document, <code>Hash.Nh</code> denotes the output length in bytes of the
 current cipher suite's hash function.<a href="#section-11.1-5" class="pilcrow">¶</a></p>
 <p id="section-11.1-6">Cipher suites are represented with the CipherSuite type and are defined in
@@ -3303,8 +3318,8 @@ whether the Transparency Log is deployed in Contact Monitoring mode, or with a
 Third-Party Manager or Auditor. The <code>signature_public_key</code> field contains the
 public key to use for verifying signatures on the <code>TreeHeadTBS</code> structure. The
 <code>search_key_public_key</code> field contains the public key to use when verifying the
-proofs in <code>BinaryLadderStep.proof</code>, described in <a href="#search" class="auto internal xref">Section 13.1</a>, that prove the
-search key function was executed correctly.<a href="#section-11.2-6" class="pilcrow">¶</a></p>
+proofs in <code>BinaryLadderStep.proof</code>, described in <a href="#search" class="auto internal xref">Section 13.1</a>, that the search key
+function was executed correctly.<a href="#section-11.2-6" class="pilcrow">¶</a></p>
 <p id="section-11.2-7">If the deployment mode specifies a Third-Party Manager, a public key is provided
 in <code>leaf_public_key</code>. This public key is used to verify the Service Operator's
 signature on modifications to the Transparency Log, as described in
@@ -3577,42 +3592,62 @@ hashContent(node):
         <h3 id="name-prefix-tree-2">
 <a href="#section-11.9" class="section-number selfRef">11.9. </a><a href="#name-prefix-tree-2" class="section-name selfRef">Prefix Tree</a>
         </h3>
-<p id="section-11.9-1">The value of a leaf node in the prefix tree is computed as the hash, with the
-cipher suite hash function, of the following structure:<a href="#section-11.9-1" class="pilcrow">¶</a></p>
+<p id="section-11.9-1">Each label-version pair in the prefix tree is represented by the following
+structure:<a href="#section-11.9-1" class="pilcrow">¶</a></p>
 <div class="lang-tls-presentation sourcecode" id="section-11.9-2">
 <pre>
 struct {
   opaque search_key&lt;V&gt;;
   opaque commitment[Hash.Nh];
-} PrefixLeaf;
+} PrefixEntry;
 </pre><a href="#section-11.9-2" class="pilcrow">¶</a>
 </div>
-<div class="lang-pseudocode sourcecode" id="section-11.9-3">
+<p id="section-11.9-3"><code>search_key</code> contains the search key for the label-version pair and <code>commitment</code>
+contains the commitment to the corresponding <code>UpdateValue</code> structure. This
+structure is hashed with the cipher suite hash function to produce <code>key_hash</code>:<a href="#section-11.9-3" class="pilcrow">¶</a></p>
+<div class="lang-pseudocode sourcecode" id="section-11.9-4">
 <pre>
-leaf.value = Hash(0x02 || PrefixLeaf)
-</pre><a href="#section-11.9-3" class="pilcrow">¶</a>
+key_hash = Hash(0x02 || PrefixEntry)
+</pre><a href="#section-11.9-4" class="pilcrow">¶</a>
 </div>
-<p id="section-11.9-4"><code>search_key</code> contains the search key for the label-version pair and <code>commitment</code>
-contains the commitment to the corresponding <code>UpdateValue</code> structure.<a href="#section-11.9-4" class="pilcrow">¶</a></p>
-<p id="section-11.9-5">The value of a parent node in the prefix tree is computed as the hash of the
+<p id="section-11.9-5">The value of a leaf node in the prefix tree is computed as the hash of the
 following structure:<a href="#section-11.9-5" class="pilcrow">¶</a></p>
 <div class="lang-tls-presentation sourcecode" id="section-11.9-6">
+<pre>
+struct {
+  opaque key_hash[Hash.Nh];
+  opaque commitment[Hash.Nh];
+} PrefixLeaf;
+</pre><a href="#section-11.9-6" class="pilcrow">¶</a>
+</div>
+<div class="lang-pseudocode sourcecode" id="section-11.9-7">
+<pre>
+leaf.value = Hash(0x03 || PrefixLeaf)
+</pre><a href="#section-11.9-7" class="pilcrow">¶</a>
+</div>
+<p id="section-11.9-8"><code>key_hash</code> and <code>commitment</code> contain the values described above. Including
+<code>key_hash</code> instead of the search key itself allows users to verify that a leaf
+is for a different search key than the one they searched for, without being
+shown the leaf's search key.<a href="#section-11.9-8" class="pilcrow">¶</a></p>
+<p id="section-11.9-9">The value of a parent node in the prefix tree is computed as the hash of the
+following structure:<a href="#section-11.9-9" class="pilcrow">¶</a></p>
+<div class="lang-tls-presentation sourcecode" id="section-11.9-10">
 <pre>
 struct {
   opaque separator&lt;V&gt;;
   opaque left[Hash.Nh];
   opaque right[Hash.Nh];
 } PrefixParent;
-</pre><a href="#section-11.9-6" class="pilcrow">¶</a>
+</pre><a href="#section-11.9-10" class="pilcrow">¶</a>
 </div>
-<div class="lang-pseudocode sourcecode" id="section-11.9-7">
+<div class="lang-pseudocode sourcecode" id="section-11.9-11">
 <pre>
-parent.value = Hash(0x03 || PrefixParent)
-</pre><a href="#section-11.9-7" class="pilcrow">¶</a>
+parent.value = Hash(0x04 || PrefixParent)
+</pre><a href="#section-11.9-11" class="pilcrow">¶</a>
 </div>
-<p id="section-11.9-8"><code>separator</code> contains the parent's separator, and <code>left</code> and <code>right</code> contain the
+<p id="section-11.9-12"><code>separator</code> contains the parent's separator, and <code>left</code> and <code>right</code> contain the
 values of the parent's left and right children. The root value of an empty
-prefix tree is an all-zero byte string of length <code>Hash.Nh</code>.<a href="#section-11.9-8" class="pilcrow">¶</a></p>
+prefix tree is an all-zero byte string of length <code>Hash.Nh</code>.<a href="#section-11.9-12" class="pilcrow">¶</a></p>
 </section>
 </div>
 </section>
@@ -3737,35 +3772,34 @@ left subtree, its value is listed before any values from nodes that are in the
 root's right subtree, and so on recursively.<a href="#section-12.2-6" class="pilcrow">¶</a></p>
 <p id="section-12.2-7">If the prefix tree is empty, <code>results</code>, <code>separators</code>, and <code>elements</code> are all
 empty, no search key is included, and the root value is an all-zero byte string
-of length <code>Hash.Nh</code>.<a href="#section-12.2-7" class="pilcrow">¶</a></p>
-<p id="section-12.2-8">Otherwise, the proof is verified by computing the root value of the prefix tree
-as shown below. For each search key whose result is <code>inclusion</code>, the user
-already knows the commitment, as discussed in the context where the proof is
-provided.<a href="#section-12.2-8" class="pilcrow">¶</a></p>
-<div class="lang-pseudocode sourcecode" id="section-12.2-9">
+of length <code>Hash.Nh</code>. Otherwise, the proof is verified by computing the root
+value of the prefix tree as shown below. For each search key whose result is
+<code>inclusion</code>, the user already knows the corresponding commitment.<a href="#section-12.2-7" class="pilcrow">¶</a></p>
+<div class="lang-pseudocode sourcecode" id="section-12.2-8">
 <pre>
 walk(lookups, depth, lo, hi):    # lo and hi may be unbounded
   if lookups is empty:
     return the next value from elements
   if any lookup in lookups has a result with this depth:
     verify that every lookup in lookups has a result with this depth
-    leaf = (search key, known commitment) for each inclusion result, and
-           the provided PrefixLeaf for each nonInclusionLeaf result
-    verify that these all describe the same leaf
-    verify that the search key of each nonInclusionLeaf lookup is not
-      equal to leaf.search_key
-    verify that lo &lt;= leaf.search_key &lt; hi
-    return Hash(0x02 || leaf)
+    leaf = the PrefixLeaf computed from the search key and known commitment
+           for each inclusion result, and the provided PrefixLeaf for each
+           nonInclusionLeaf result
+    verify that these are all the same PrefixLeaf
+    for each lookup with a nonInclusionLeaf result:
+      verify that leaf.key_hash is not equal to
+        Hash(0x02 || PrefixEntry(search key, leaf.commitment))
+    return Hash(0x03 || leaf)
   s = the next value from separators
   verify that lo &lt; s &lt; hi
   left = walk(lookups whose search key is less than s, depth + 1, lo, s)
   right = walk(lookups whose search key is greater than or equal to s,
                depth + 1, s, hi)
-  return Hash(0x03 || PrefixParent(s, left, right))
+  return Hash(0x04 || PrefixParent(s, left, right))
 
 root = walk(all lookups, 0, unbounded, unbounded)
 verify that every value in separators and elements was consumed
-</pre><a href="#section-12.2-9" class="pilcrow">¶</a>
+</pre><a href="#section-12.2-8" class="pilcrow">¶</a>
 </div>
 </section>
 </div>
@@ -4144,10 +4178,10 @@ fixed-version search, the greatest version of the label is provided in
 the label in the binary ladder for the target version, listed in the same order
 that the versions are output by the algorithm in <a href="#binary-ladder" class="auto internal xref">Section 5</a>. The <code>proof</code>
 field contains the search key proof. The <code>commitment</code> field contains the
-commitment to the label's value at that version. The <code>commitment</code> field is omitted only for
-versions of the label that don't exist and for the target version of the label.
-The commitment to the target version is computed directly from <code>opening</code> and
-<code>value</code>.<a href="#section-13.1-6" class="pilcrow">¶</a></p>
+commitment to the label's value at that version. The <code>commitment</code> field is
+omitted only for versions of the label that don't exist and for the target
+version of the label. The commitment to the target version is computed directly
+from <code>opening</code> and <code>value</code>.<a href="#section-13.1-6" class="pilcrow">¶</a></p>
 <p id="section-13.1-7">The <code>search</code> field contains the output of updating the user's view of the tree
 to match <code>TreeHead.tree_size</code> followed by either a fixed-version or
 greatest-version search for the requested label.<a href="#section-13.1-7" class="pilcrow">¶</a></p>
@@ -4851,78 +4885,146 @@ entry.<a href="#section-14.2-2" class="pilcrow">¶</a></p>
 struct {
   uint64 timestamp;
 
-  PrefixLeaf added&lt;V&gt;;
-  PrefixLeaf removed&lt;V&gt;;
-  PrefixLeaf leaves&lt;V&gt;;
+  PrefixEntry added&lt;V&gt;;
+  PrefixEntry removed&lt;V&gt;;
+  PrefixEntry leaves&lt;V&gt;;
 
   PrefixProof proof;
+
+  uint8 depths&lt;V&gt;;
+  Separator separators&lt;V&gt;;
 } AuditorUpdate;
 </pre><a href="#section-14.2-3" class="pilcrow">¶</a>
 </div>
 <p id="section-14.2-4">The <code>timestamp</code> field contains the timestamp of the corresponding log entry. The
-<code>added</code> field contains the list of <code>PrefixLeaf</code> structures that were added to
-the prefix tree in the corresponding log entry. The <code>removed</code> field contains the
-list of <code>PrefixLeaf</code> structures that were removed from the prefix tree. The
-<code>leaves</code> field contains the list of <code>PrefixLeaf</code> structures that were moved to a
-higher level (closer to the root) because their sibling became empty.<a href="#section-14.2-4" class="pilcrow">¶</a></p>
-<p id="section-14.2-5">The <code>leaves</code> field is necessary because without it only the hash of these leaf
-nodes would be present in the proof, and the auditor wouldn't know that their
-position in the tree should be changed (as discussed in <a href="#prefix-tree" class="auto internal xref">Section 3.3</a>). This
-would result in the auditor and the Service Operator computing different root
-values for the prefix tree.<a href="#section-14.2-5" class="pilcrow">¶</a></p>
-<p id="section-14.2-6">The <code>proof</code> field contains a batch lookup proof in the previous log entry's
+<code>added</code> field contains a <code>PrefixEntry</code> structure for each leaf that was added to
+the prefix tree in the corresponding log entry. The <code>removed</code> field contains a
+<code>PrefixEntry</code> structure for each leaf that was removed from the prefix tree. The
+<code>leaves</code> field contains a <code>PrefixEntry</code> structure for each leaf that this log
+entry leaves unchanged, but that is either:<a href="#section-14.2-4" class="pilcrow">¶</a></p>
+<ul class="normal">
+<li class="normal" id="section-14.2-5.1">
+            <p id="section-14.2-5.1.1">The leaf where the search for an element of <code>added</code> terminated, since the
+auditor needs to know its search key to verify the separator between the two,
+or<a href="#section-14.2-5.1.1" class="pilcrow">¶</a></p>
+</li>
+          <li class="normal" id="section-14.2-5.2">
+            <p id="section-14.2-5.2.1">A leaf whose search path the Transparency Log expands so that it can rebalance
+the nodes along it.<a href="#section-14.2-5.2.1" class="pilcrow">¶</a></p>
+</li>
+        </ul>
+<p id="section-14.2-6">The new prefix tree is described relative to <code>proof</code>. The <em>units</em> of <code>proof</code>
+are its leaves and the subtrees whose values are given in <code>proof.elements</code>, in
+left-to-right order. Each subtree whose value is given in <code>proof.elements</code> has
+the interval of search keys implied by the separators above it. After the
+leaves in <code>removed</code> are dropped and the leaves in <code>added</code> are inserted in order,
+the units are exactly the leaves and unmodified subtrees of the new prefix tree.
+The <code>depths</code> field contains the depth of each unit in the new prefix tree, in
+left-to-right order. The <code>separators</code> field contains the separator between each
+pair of adjacent units, in left-to-right order.<a href="#section-14.2-6" class="pilcrow">¶</a></p>
+<p id="section-14.2-7">The <code>proof</code> field contains a batch lookup proof in the previous log entry's
 prefix tree for all search keys referenced by <code>added</code>, <code>removed</code>, or <code>leaves</code>.
 The <code>proof.results</code> field contains the search result for each element of <code>added</code>
 in the order provided, followed by the search result for each element of
 <code>removed</code> in the order provided, and finally the search result for each element
-of <code>leaves</code> in the order provided.<a href="#section-14.2-6" class="pilcrow">¶</a></p>
-<p id="section-14.2-7">An auditor processes a single <code>AuditorUpdate</code> by following these steps:<a href="#section-14.2-7" class="pilcrow">¶</a></p>
-<ol start="1" type="1" class="normal type-1" id="section-14.2-8">
-<li id="section-14.2-8.1">
-            <p id="section-14.2-8.1.1">Verify that <code>timestamp</code> is greater than or equal to the timestamp of the
-previous log entry.<a href="#section-14.2-8.1.1" class="pilcrow">¶</a></p>
+of <code>leaves</code> in the order provided.<a href="#section-14.2-7" class="pilcrow">¶</a></p>
+<p id="section-14.2-8">An auditor processes a single <code>AuditorUpdate</code> by following these steps:<a href="#section-14.2-8" class="pilcrow">¶</a></p>
+<ol start="1" type="1" class="normal type-1" id="section-14.2-9">
+<li id="section-14.2-9.1">
+            <p id="section-14.2-9.1.1">Verify that <code>timestamp</code> is greater than or equal to the timestamp of the
+previous log entry.<a href="#section-14.2-9.1.1" class="pilcrow">¶</a></p>
 </li>
-          <li id="section-14.2-8.2">
-            <p id="section-14.2-8.2.1">Verify that the elements of <code>added</code> are sorted in ascending order by
-<code>vrf_output</code> and that the same <code>vrf_output</code> is not present twice. Verify the
-same in <code>removed</code>. Note that a VRF output in <code>added</code> is also allowed to be in
+          <li id="section-14.2-9.2">
+            <p id="section-14.2-9.2.1">Verify that the elements of <code>added</code> are sorted in ascending order by
+<code>search_key</code> and that the same <code>search_key</code> is not present twice. Verify the
+same in <code>removed</code>. Note that a search key in <code>added</code> is also allowed to be in
 <code>removed</code>. Verify that the elements of <code>leaves</code> are sorted in ascending order
-by <code>vrf_output</code>, that the same <code>vrf_output</code> is not present twice, and that no
-<code>vrf_output</code> in <code>leaves</code> is also in <code>added</code> or <code>removed</code>.<a href="#section-14.2-8.2.1" class="pilcrow">¶</a></p>
+by <code>search_key</code>, that the same <code>search_key</code> is not present twice, and that no
+<code>search_key</code> in <code>leaves</code> is also in <code>added</code> or <code>removed</code>.<a href="#section-14.2-9.2.1" class="pilcrow">¶</a></p>
 </li>
-          <li id="section-14.2-8.3">
-            <p id="section-14.2-8.3.1">For each element of <code>added</code> where the same VRF output is not in <code>removed</code>,
-verify that the <code>PrefixSearchResult</code> provided in <code>proof</code> has a <code>result_type</code>
-of <code>nonInclusionParent</code> or <code>nonInclusionLeaf</code>.<a href="#section-14.2-8.3.1" class="pilcrow">¶</a></p>
+          <li id="section-14.2-9.3">
+            <p id="section-14.2-9.3.1">For each element of <code>added</code> where the same search key is not in <code>removed</code>,
+verify that <code>proof</code> is empty or that the <code>PrefixSearchResult</code> provided in
+<code>proof</code> has a <code>result_type</code> of <code>nonInclusionLeaf</code>, and that its <code>leaf</code> field
+matches the <code>PrefixLeaf</code> computed from an element of <code>removed</code> or <code>leaves</code>.<a href="#section-14.2-9.3.1" class="pilcrow">¶</a></p>
 </li>
-          <li id="section-14.2-8.4">
-            <p id="section-14.2-8.4.1">Verify that the <code>PrefixSearchResult</code> provided in <code>proof</code> for each element of
-<code>removed</code> and <code>leaves</code> has a <code>result_type</code> of <code>inclusion</code>.<a href="#section-14.2-8.4.1" class="pilcrow">¶</a></p>
+          <li id="section-14.2-9.4">
+            <p id="section-14.2-9.4.1">Verify that the <code>PrefixSearchResult</code> provided in <code>proof</code> for each element of
+<code>removed</code> and <code>leaves</code> has a <code>result_type</code> of <code>inclusion</code>.<a href="#section-14.2-9.4.1" class="pilcrow">¶</a></p>
 </li>
-          <li id="section-14.2-8.5">
-            <p id="section-14.2-8.5.1">For each element of <code>removed</code>, verify that, with the addition of the new log
+          <li id="section-14.2-9.5">
+            <p id="section-14.2-9.5.1">For each element of <code>removed</code>, verify that, with the addition of the new log
 entry, the prefix tree leaf was published in at least one
-distinguished log entry before removal.<a href="#section-14.2-8.5.1" class="pilcrow">¶</a></p>
+distinguished log entry before removal.<a href="#section-14.2-9.5.1" class="pilcrow">¶</a></p>
 </li>
-          <li id="section-14.2-8.6">
-            <p id="section-14.2-8.6.1">With <code>proof</code> and the <code>PrefixLeaf</code> structures in <code>removed</code> and <code>leaves</code>,
+          <li id="section-14.2-9.6">
+            <p id="section-14.2-9.6.1">With <code>proof</code> and the <code>PrefixEntry</code> structures in <code>removed</code> and <code>leaves</code>,
 compute the root value of the previous log entry's prefix tree. Verify that
-this matches the auditor's state.<a href="#section-14.2-8.6.1" class="pilcrow">¶</a></p>
+this matches the auditor's state.<a href="#section-14.2-9.6.1" class="pilcrow">¶</a></p>
 </li>
-          <li id="section-14.2-8.7">
-            <p id="section-14.2-8.7.1">With <code>proof</code> and the <code>PrefixLeaf</code> structures in <code>added</code>, <code>removed</code>, and
-<code>leaves</code>, compute the new root value of the prefix tree. Compute the new root
-value of the log tree after adding a leaf with the specified <code>timestamp</code> and
-prefix tree root value.<a href="#section-14.2-8.7.1" class="pilcrow">¶</a></p>
+          <li id="section-14.2-9.7">
+            <p id="section-14.2-9.7.1">Compute the units of <code>proof</code>. Remove each leaf in <code>removed</code>, then insert
+each leaf in <code>added</code> in order. The search for each search key in <code>added</code>
+terminated at a leaf, so it never falls inside the interval of a subtree
+whose value is given in <code>proof.elements</code>. Compute the new root value of the
+prefix tree as shown below. Compute the new root value of the log tree after
+adding a leaf with the specified <code>timestamp</code> and prefix tree root value.<a href="#section-14.2-9.7.1" class="pilcrow">¶</a></p>
 </li>
-          <li id="section-14.2-8.8">
-            <p id="section-14.2-8.8.1">Optionally, provide an <code>AuditorTreeHead</code> to the Service Operator where
+          <li id="section-14.2-9.8">
+            <p id="section-14.2-9.8.1">Optionally, provide an <code>AuditorTreeHead</code> to the Service Operator where
 <code>AuditorTreeHead.timestamp</code> is set to <code>timestamp</code> and
 <code>AuditorTreeHead.tree_size</code> is set to the new size of the log tree after the
 addition of the new leaf. The signature is computed with the log tree root
-value computed in the previous step.<a href="#section-14.2-8.8.1" class="pilcrow">¶</a></p>
+value computed in the previous step.<a href="#section-14.2-9.8.1" class="pilcrow">¶</a></p>
 </li>
         </ol>
+<p id="section-14.2-10">The new root value of the prefix tree is computed from the units, <code>depths</code>, and
+<code>separators</code> as follows:<a href="#section-14.2-10" class="pilcrow">¶</a></p>
+<div class="lang-pseudocode sourcecode" id="section-14.2-11">
+<pre>
+if there are no units:
+  verify that depths and separators are empty
+  return an all-zero byte string of length Hash.Nh
+verify that len(depths) == len(units)
+verify that len(separators) == len(units) - 1
+
+for i in 0 .. len(separators) - 1:
+  s, left, right = separators[i], units[i], units[i + 1]
+  if left is a leaf:
+    verify that left.search_key &lt; s
+  else:
+    verify that left's interval has an upper bound hi, and that hi &lt;= s
+  if right is a leaf:
+    verify that s &lt;= right.search_key
+  else:
+    verify that right's interval has a lower bound lo, and that s &lt;= lo
+
+stack = []    # entries are (depth, value, index of last unit)
+for i in 0 .. len(units) - 1:
+  d, v = depths[i], the value of units[i]
+  while stack is not empty and the top entry of stack has depth d:
+    verify that d &gt; 0
+    (_, left, last) = pop the top entry of stack
+    v = Hash(0x04 || PrefixParent(separators[last], left, v))
+    d = d - 1
+  push (d, v, i) onto stack
+
+verify that stack contains exactly one entry, and that its depth is 0
+return the value of that entry
+</pre><a href="#section-14.2-11" class="pilcrow">¶</a>
+</div>
+<p id="section-14.2-12">Checking each separator against the units on either side of it prevents the
+Transparency Log from making a leaf unreachable by searches without listing it
+in <code>removed</code>, which would allow it to avoid the check in step 5.<a href="#section-14.2-12" class="pilcrow">¶</a></p>
+<p id="section-14.2-13">Rebalancing the prefix tree after an insertion only modifies nodes on the
+search path of the inserted search key and their children, which are already
+present in <code>proof</code>. Removing a leaf may require rebalancing at a node that is
+not on the removed search key's search path, or leave a separator that cannot
+be checked against the interval of an adjacent subtree. In either case, the
+Transparency Log adds a leaf from the affected subtree to <code>leaves</code>. A
+Transparency Log can construct an <code>AuditorUpdate</code> by performing the checks
+above itself and, whenever one fails, adding such a leaf to <code>leaves</code> and trying
+again.<a href="#section-14.2-13" class="pilcrow">¶</a></p>
 </section>
 </div>
 </section>
@@ -5074,10 +5176,10 @@ associated mechanism is fit for the purpose for which it was defined.
 Careful reading of the documentation for the mechanism is necessary to
 understand the applicability of that mechanism. A cipher suite may, for
 example, be recommended that is only suitable for use in applications where
-the Transparency Log's contents are public. Mechanisms with limited
-applicability may be recommended, but in such cases applicability statements
-that describe any limitations of the mechanism or necessary constraints will
-be provided.<a href="#section-16.1-4.3.2.1.1" class="pilcrow">¶</a></p>
+the set of labels in the Transparency Log is public. Mechanisms with
+limited applicability may be recommended, but in such cases applicability
+statements that describe any limitations of the mechanism or necessary
+constraints will be provided.<a href="#section-16.1-4.3.2.1.1" class="pilcrow">¶</a></p>
 </li>
               <li class="normal" id="section-16.1-4.3.2.2">
                 <p id="section-16.1-4.3.2.2.1">N: Indicates that the item's associated mechanism has not been evaluated and
@@ -5199,8 +5301,8 @@ signature encodings are as defined in <span>[<a href="#RFC8032" class="cite xref
         </ul>
 <p id="section-16.1-13">The KT_128_SHA256_P256_PUBLIC and KT_128_SHA256_Ed25519_PUBLIC cipher suites are
 the same as KT_128_SHA256_P256 and KT_128_SHA256_Ed25519 respectively, except
-that the search key function is the identity function, <code>Np</code> is 0. These cipher
-suites are only suitable for applications where labels are public.<a href="#section-16.1-13" class="pilcrow">¶</a></p>
+that the search key function is the identity function and <code>Np</code> is 0. These
+cipher suites are only suitable for applications where labels are public.<a href="#section-16.1-13" class="pilcrow">¶</a></p>
 </section>
 </div>
 <div id="de">

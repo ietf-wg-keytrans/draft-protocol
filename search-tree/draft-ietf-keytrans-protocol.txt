@@ -5,7 +5,7 @@
 KEYTRANS Working Group                                      B. McMillion
 Internet-Draft                                               Independent
 Intended status: Standards Track                               F. Linker
-Expires: 20 June 2027                                   17 December 2026
+Expires: 21 June 2027                                   18 December 2026
 
 
                        Key Transparency Protocol
@@ -54,7 +54,7 @@ Status of This Memo
    time.  It is inappropriate to use Internet-Drafts as reference
    material or to cite them other than as "work in progress."
 
-   This Internet-Draft will expire on 20 June 2027.
+   This Internet-Draft will expire on 21 June 2027.
 
 Copyright Notice
 
@@ -353,49 +353,63 @@ Table of Contents
 
 3.3.  Prefix Tree
 
-   Prefix trees store a mapping between search keys and their
-   corresponding values, with the ability to efficiently prove that a
-   search key's value was looked up correctly.
+   Prefix trees are binary search trees that store a mapping between
+   search keys and their corresponding values, with the ability to
+   efficiently prove that a search key's value was looked up correctly.
 
-   A prefix tree is a binary search tree.  Each leaf node represents a
-   specific mapping from a search key to a value.  Each parent node has
-   exactly two children and a _separator_. A separator is a byte string
-   that is greater than every search key in the subtree headed by the
-   parent's left child, and less than or equal to every search key in
-   the subtree headed by the parent's right child.  Search keys and
-   separators are compared as byte strings, where a byte string that is
-   a proper prefix of another sorts first.
+   Each leaf node represents a specific mapping from a search key to a
+   value.  Each parent node has exactly two children and a _separator_.
+   A separator is a byte string that is greater than every search key in
+   the subtree headed by the parent's left child, and less than or equal
+   to every search key in the subtree headed by the parent's right
+   child.  Search keys and separators are compared as byte strings,
+   where a byte string that is a proper prefix of another sorts first.
 
    A prefix tree can be searched by starting at the root node and moving
    to the left child if the search key is less than the root's
-   separator, or the right child otherwise.  This is then repeated at
-   each parent node until the search terminates at a leaf node (which
-   may or may not be for the desired search key).
+   separator, or the right child otherwise.  This is then repeated
+   recursively until the search terminates at a leaf node, which may or
+   may not be for the desired search key.
 
-                       [c]
-                        |
-                 .------+------.
-                /               \
-               [b]             [d]
-                |               |
-             .--+--.         .--+--.
-            /       \       /       \
-   Key:   alice    bob    carol    dave
-   Value:   A       B       C       D
+                             [c]
+                              |
+                       .------+------.
+                      /               \
+                     [b]             [d]
+                      |               |
+                   .--+--.         .--+--.
+                  /       \       /       \
+   Search Key:  alice    bob    carol    dave
+   Value:         A       B       C       D
 
       Figure 5: A prefix tree containing four leaves.  Separators are
                              shown in brackets.
 
-   The Transparency Log controls the balance of the tree through the
-   separators that it chooses for each parent node.  The Transparency
-   Log is able to choose separators in any manner it finds appropriate;
-   other participants do not restrict its choices.  A Third-Party
-   Auditor only verifies that the resulting tree is a valid binary
-   search tree with the expected contents, described further in
-   Section 14.2.
+   New mappings are added to the tree by searching it according to the
+   same process.  If the tree is empty, the new leaf becomes the root.
+   Otherwise, the leaf where the search terminates is replaced by a new
+   parent node, whose children are that leaf and a new leaf for the new
+   key-value pair, ordered by search key.  The Transparency Log may then
+   rebalance the tree.
 
-   In some cipher suites, search keys are chosen to be indistinguishable
-   from random and in a way that is unpredictable to outside parties.
+   An existing key-value pair may be removed from the tree by removing
+   the corresponding leaf node.  If the leaf is the root, the tree
+   becomes empty.  Otherwise, the removed leaf's sibling replaces its
+   parent, moving the sibling up one level in the tree, and the parent's
+   separator is discarded.  As with additions, the Transparency Log may
+   then rebalance the tree.
+
+   Rebalancing the tree means rearranging some of its parent nodes,
+   without changing the leaves or their order, so that leaves are not
+   unnecessarily deep.  The Transparency Log controls the balance of the
+   tree through the separators that it chooses for each parent node.
+   The Transparency Log is able to choose separators in any manner it
+   finds appropriate.  Other participants do not restrict its choices as
+   long as specific leaves remain present in the tree and it remains
+   possible to find them through the search process described above.
+
+   In some cipher suites, search keys are chosen in a way that is
+   indistinguishable from random and unpredictable to outside parties.
    When using one of these cipher suites, the Transparency Log MAY leave
    the tree unbalanced.  In this case, the average leaf's depth will be
    approximately the logarithm of the total number of leaves, and the
@@ -404,30 +418,30 @@ Table of Contents
    When not using one of these cipher suites, the Transparency Log
    SHOULD actively balance the tree to prevent arbitrarily long search
    paths from being created.  Using an AVL tree is RECOMMENDED due to
-   its very low worst-case bound, and the practical difficulty for an
+   its low worst-case bound and the practical difficulty for an
    adversary to intentionally cause a worst-case tree structure.
 
-                          [c]
-                           |
-                 .---------+---------.
-                /                     \
-               [b]                   [d]
-                |                     |
-             .--+--.             .----+----.
-            /       \           /           \
-            |       |         [cat]         |
-            |       |           |           |
-            |       |        .--+--.        |
-            |       |       /       \       |
-   Key:   alice    bob    carol    cat     dave
-   Value:   A       B       C       E       D
+                                [c]
+                                 |
+                       .---------+---------.
+                      /                     \
+                     [b]                   [d]
+                      |                     |
+                   .--+--.             .----+----.
+                  /       \           /           \
+                  |       |         [cat]         |
+                  |       |           |           |
+                  |       |        .--+--.        |
+                  |       |       /       \       |
+   Search Key:  alice    bob    carol    cat     dave
+   Value:         A       B       C       E       D
 
        Figure 6: The previous prefix tree after adding the key-value
                               pair: cat -> E.
 
-   The value of a leaf node is the encoded key-value pair, while the
-   value of a parent node is the hash of the combined values of its left
-   and right children and its separator.
+   The value of a leaf node is a hash of its key-value pair, while the
+   value of a parent node is the hash of the combined values of its
+   separator and its left and right children.
 
    An inclusion proof is given by providing the leaf value, along with
    the separator of each parent node and the value of each copath node
@@ -460,13 +474,20 @@ Table of Contents
    supports both efficient consistency proofs and can be efficiently
    searched.
 
-   Note that, while a Transparency Log implementation would likely
-   maintain a single logical prefix tree, every modification to the
-   prefix tree changes its root value, and the updated root value is
-   then stored in the log tree.  As part of the protocol, the
-   Transparency Log is often required to perform lookups in different
-   versions of the prefix tree.  Different versions of the prefix tree
-   are identified by the log entry where their root value was stored.
+   The search key for a label-version pair is computed with a function
+   specified by the Transparency Log's cipher suite, as described in
+   Section 11.1.  Users may not be able to execute this function
+   themselves.  To allow users to learn the search key for a label-
+   version pair and verify that it's correct, the Transparency Log
+   provides them with a *search key proof*. If users are able to compute
+   search keys themselves, search key proofs are empty.
+
+   Modifying the prefix tree changes its root value, and the updated
+   root value is then stored in a new log entry.  While a Transparency
+   Log implementation would likely maintain a single logical prefix
+   tree, the protocol often requires it to perform lookups in different
+   versions of the prefix tree.  Each version is identified by the log
+   entry where its root value was stored.
 
            o                                   o
       o----+----.                   o----------+---------o
@@ -479,13 +500,11 @@ Table of Contents
         T_n of when it was created and the new prefix tree root hash
                                    PT_n.
 
-   It's also worth noting that an arbitrary number of label-version
-   pairs can be added or removed from the prefix tree between subsequent
-   log entries.  That is, the Transparency Log is not constrained to
-   making one change to the prefix tree per log entry.  This allows
-   changes to the prefix tree to be efficiently batched, and batching
-   prefix tree modifications allows Transparency Logs to achieve
-   significantly higher throughput than they otherwise would be able to.
+   An arbitrary number of label-version pairs can be added to or removed
+   from the prefix tree between subsequent log entries.  Batching
+   modifications together in this way allows Transparency Logs to
+   achieve significantly higher throughput than if each log entry were
+   limited to a single change.
 
 4.  Updating Views of the Tree
 
@@ -1644,12 +1663,11 @@ Table of Contents
    *  A *search key function* that deterministically maps a label-
       version pair to a search key in the prefix tree.  If this function
       requires a private key, meaning that users can't execute it
-      themselves, the Transparency Log must also be able to output a
-      proof, verified with a public key, that it executed the function
-      correctly.
+      themselves, the cipher suite also specifies how to produce a
+      search key proof and how to verify it with the corresponding
+      public key.
 
-   *  Np: The size in bytes of a proof that the search key function was
-      executed correctly.
+   *  Np: The size in bytes of a search key proof
 
    *  Nc: The size in bytes of commitment openings
 
@@ -1663,8 +1681,8 @@ Table of Contents
    Function (VRF) to preserve the privacy of labels.  However, some
    cipher suites defined in this document use the identity function as
    their search key function.  These cipher suites provide no privacy
-   for labels and are only suitable for applications where the
-   Transparency Log's contents are public.  In these cipher suites, Np
+   for labels and are only suitable for applications where the set of
+   labels in the Transparency Log is public.  In these cipher suites, Np
    is 0 and Configuration.search_key_public_key is always empty.
 
    Throughout the document, Hash.Nh denotes the output length in bytes
@@ -1735,8 +1753,7 @@ Table of Contents
    verifying signatures on the TreeHeadTBS structure.  The
    search_key_public_key field contains the public key to use when
    verifying the proofs in BinaryLadderStep.proof, described in
-   Section 13.1, that prove the search key function was executed
-   correctly.
+   Section 13.1, that the search key function was executed correctly.
 
    If the deployment mode specifies a Third-Party Manager, a public key
    is provided in leaf_public_key.  This public key is used to verify
@@ -1969,19 +1986,35 @@ Table of Contents
 
 11.9.  Prefix Tree
 
-   The value of a leaf node in the prefix tree is computed as the hash,
-   with the cipher suite hash function, of the following structure:
+   Each label-version pair in the prefix tree is represented by the
+   following structure:
 
    struct {
      opaque search_key<V>;
      opaque commitment[Hash.Nh];
-   } PrefixLeaf;
-
-   leaf.value = Hash(0x02 || PrefixLeaf)
+   } PrefixEntry;
 
    search_key contains the search key for the label-version pair and
    commitment contains the commitment to the corresponding UpdateValue
-   structure.
+   structure.  This structure is hashed with the cipher suite hash
+   function to produce key_hash:
+
+   key_hash = Hash(0x02 || PrefixEntry)
+
+   The value of a leaf node in the prefix tree is computed as the hash
+   of the following structure:
+
+   struct {
+     opaque key_hash[Hash.Nh];
+     opaque commitment[Hash.Nh];
+   } PrefixLeaf;
+
+   leaf.value = Hash(0x03 || PrefixLeaf)
+
+   key_hash and commitment contain the values described above.
+   Including key_hash instead of the search key itself allows users to
+   verify that a leaf is for a different search key than the one they
+   searched for, without being shown the leaf's search key.
 
    The value of a parent node in the prefix tree is computed as the hash
    of the following structure:
@@ -1992,7 +2025,7 @@ Table of Contents
      opaque right[Hash.Nh];
    } PrefixParent;
 
-   parent.value = Hash(0x03 || PrefixParent)
+   parent.value = Hash(0x04 || PrefixParent)
 
    separator contains the parent's separator, and left and right contain
    the values of the parent's left and right children.  The root value
@@ -2109,31 +2142,30 @@ Table of Contents
 
    If the prefix tree is empty, results, separators, and elements are
    all empty, no search key is included, and the root value is an all-
-   zero byte string of length Hash.Nh.
-
-   Otherwise, the proof is verified by computing the root value of the
-   prefix tree as shown below.  For each search key whose result is
-   inclusion, the user already knows the commitment, as discussed in the
-   context where the proof is provided.
+   zero byte string of length Hash.Nh.  Otherwise, the proof is verified
+   by computing the root value of the prefix tree as shown below.  For
+   each search key whose result is inclusion, the user already knows the
+   corresponding commitment.
 
    walk(lookups, depth, lo, hi):    # lo and hi may be unbounded
      if lookups is empty:
        return the next value from elements
      if any lookup in lookups has a result with this depth:
        verify that every lookup in lookups has a result with this depth
-       leaf = (search key, known commitment) for each inclusion result, and
-              the provided PrefixLeaf for each nonInclusionLeaf result
-       verify that these all describe the same leaf
-       verify that the search key of each nonInclusionLeaf lookup is not
-         equal to leaf.search_key
-       verify that lo <= leaf.search_key < hi
-       return Hash(0x02 || leaf)
+       leaf = the PrefixLeaf computed from the search key and known commitment
+              for each inclusion result, and the provided PrefixLeaf for each
+              nonInclusionLeaf result
+       verify that these are all the same PrefixLeaf
+       for each lookup with a nonInclusionLeaf result:
+         verify that leaf.key_hash is not equal to
+           Hash(0x02 || PrefixEntry(search key, leaf.commitment))
+       return Hash(0x03 || leaf)
      s = the next value from separators
      verify that lo < s < hi
      left = walk(lookups whose search key is less than s, depth + 1, lo, s)
      right = walk(lookups whose search key is greater than or equal to s,
                   depth + 1, s, hi)
-     return Hash(0x03 || PrefixParent(s, left, right))
+     return Hash(0x04 || PrefixParent(s, left, right))
 
    root = walk(all lookups, 0, unbounded, unbounded)
    verify that every value in separators and elements was consumed
@@ -3090,26 +3122,41 @@ Table of Contents
    struct {
      uint64 timestamp;
 
-     PrefixLeaf added<V>;
-     PrefixLeaf removed<V>;
-     PrefixLeaf leaves<V>;
+     PrefixEntry added<V>;
+     PrefixEntry removed<V>;
+     PrefixEntry leaves<V>;
 
      PrefixProof proof;
+
+     uint8 depths<V>;
+     Separator separators<V>;
    } AuditorUpdate;
 
    The timestamp field contains the timestamp of the corresponding log
-   entry.  The added field contains the list of PrefixLeaf structures
-   that were added to the prefix tree in the corresponding log entry.
-   The removed field contains the list of PrefixLeaf structures that
-   were removed from the prefix tree.  The leaves field contains the
-   list of PrefixLeaf structures that were moved to a higher level
-   (closer to the root) because their sibling became empty.
+   entry.  The added field contains a PrefixEntry structure for each
+   leaf that was added to the prefix tree in the corresponding log
+   entry.  The removed field contains a PrefixEntry structure for each
+   leaf that was removed from the prefix tree.  The leaves field
+   contains a PrefixEntry structure for each leaf that this log entry
+   leaves unchanged, but that is either:
 
-   The leaves field is necessary because without it only the hash of
-   these leaf nodes would be present in the proof, and the auditor
-   wouldn't know that their position in the tree should be changed (as
-   discussed in Section 3.3).  This would result in the auditor and the
-   Service Operator computing different root values for the prefix tree.
+   *  The leaf where the search for an element of added terminated,
+      since the auditor needs to know its search key to verify the
+      separator between the two, or
+
+   *  A leaf whose search path the Transparency Log expands so that it
+      can rebalance the nodes along it.
+
+   The new prefix tree is described relative to proof.  The _units_ of
+   proof are its leaves and the subtrees whose values are given in
+   proof.elements, in left-to-right order.  Each subtree whose value is
+   given in proof.elements has the interval of search keys implied by
+   the separators above it.  After the leaves in removed are dropped and
+   the leaves in added are inserted in order, the units are exactly the
+   leaves and unmodified subtrees of the new prefix tree.  The depths
+   field contains the depth of each unit in the new prefix tree, in
+   left-to-right order.  The separators field contains the separator
+   between each pair of adjacent units, in left-to-right order.
 
    The proof field contains a batch lookup proof in the previous log
    entry's prefix tree for all search keys referenced by added, removed,
@@ -3124,16 +3171,18 @@ Table of Contents
        of the previous log entry.
 
    2.  Verify that the elements of added are sorted in ascending order
-       by vrf_output and that the same vrf_output is not present twice.
-       Verify the same in removed.  Note that a VRF output in added is
+       by search_key and that the same search_key is not present twice.
+       Verify the same in removed.  Note that a search key in added is
        also allowed to be in removed.  Verify that the elements of
-       leaves are sorted in ascending order by vrf_output, that the same
-       vrf_output is not present twice, and that no vrf_output in leaves
+       leaves are sorted in ascending order by search_key, that the same
+       search_key is not present twice, and that no search_key in leaves
        is also in added or removed.
 
-   3.  For each element of added where the same VRF output is not in
-       removed, verify that the PrefixSearchResult provided in proof has
-       a result_type of nonInclusionParent or nonInclusionLeaf.
+   3.  For each element of added where the same search key is not in
+       removed, verify that proof is empty or that the
+       PrefixSearchResult provided in proof has a result_type of
+       nonInclusionLeaf, and that its leaf field matches the PrefixLeaf
+       computed from an element of removed or leaves.
 
    4.  Verify that the PrefixSearchResult provided in proof for each
        element of removed and leaves has a result_type of inclusion.
@@ -3142,20 +3191,72 @@ Table of Contents
        the new log entry, the prefix tree leaf was published in at least
        one distinguished log entry before removal.
 
-   6.  With proof and the PrefixLeaf structures in removed and leaves,
+   6.  With proof and the PrefixEntry structures in removed and leaves,
        compute the root value of the previous log entry's prefix tree.
        Verify that this matches the auditor's state.
 
-   7.  With proof and the PrefixLeaf structures in added, removed, and
-       leaves, compute the new root value of the prefix tree.  Compute
-       the new root value of the log tree after adding a leaf with the
-       specified timestamp and prefix tree root value.
+   7.  Compute the units of proof.  Remove each leaf in removed, then
+       insert each leaf in added in order.  The search for each search
+       key in added terminated at a leaf, so it never falls inside the
+       interval of a subtree whose value is given in proof.elements.
+       Compute the new root value of the prefix tree as shown below.
+       Compute the new root value of the log tree after adding a leaf
+       with the specified timestamp and prefix tree root value.
 
    8.  Optionally, provide an AuditorTreeHead to the Service Operator
        where AuditorTreeHead.timestamp is set to timestamp and
        AuditorTreeHead.tree_size is set to the new size of the log tree
        after the addition of the new leaf.  The signature is computed
        with the log tree root value computed in the previous step.
+
+   The new root value of the prefix tree is computed from the units,
+   depths, and separators as follows:
+
+   if there are no units:
+     verify that depths and separators are empty
+     return an all-zero byte string of length Hash.Nh
+   verify that len(depths) == len(units)
+   verify that len(separators) == len(units) - 1
+
+   for i in 0 .. len(separators) - 1:
+     s, left, right = separators[i], units[i], units[i + 1]
+     if left is a leaf:
+       verify that left.search_key < s
+     else:
+       verify that left's interval has an upper bound hi, and that hi <= s
+     if right is a leaf:
+       verify that s <= right.search_key
+     else:
+       verify that right's interval has a lower bound lo, and that s <= lo
+
+   stack = []    # entries are (depth, value, index of last unit)
+   for i in 0 .. len(units) - 1:
+     d, v = depths[i], the value of units[i]
+     while stack is not empty and the top entry of stack has depth d:
+       verify that d > 0
+       (_, left, last) = pop the top entry of stack
+       v = Hash(0x04 || PrefixParent(separators[last], left, v))
+       d = d - 1
+     push (d, v, i) onto stack
+
+   verify that stack contains exactly one entry, and that its depth is 0
+   return the value of that entry
+
+   Checking each separator against the units on either side of it
+   prevents the Transparency Log from making a leaf unreachable by
+   searches without listing it in removed, which would allow it to avoid
+   the check in step 5.
+
+   Rebalancing the prefix tree after an insertion only modifies nodes on
+   the search path of the inserted search key and their children, which
+   are already present in proof.  Removing a leaf may require
+   rebalancing at a node that is not on the removed search key's search
+   path, or leave a separator that cannot be checked against the
+   interval of an adjacent subtree.  In either case, the Transparency
+   Log adds a leaf from the affected subtree to leaves.  A Transparency
+   Log can construct an AuditorUpdate by performing the checks above
+   itself and, whenever one fails, adding such a leaf to leaves and
+   trying again.
 
 15.  Security Considerations
 
@@ -3308,8 +3409,8 @@ Table of Contents
          it was defined.  Careful reading of the documentation for the
          mechanism is necessary to understand the applicability of that
          mechanism.  A cipher suite may, for example, be recommended
-         that is only suitable for use in applications where the
-         Transparency Log's contents are public.  Mechanisms with
+         that is only suitable for use in applications where the set of
+         labels in the Transparency Log is public.  Mechanisms with
          limited applicability may be recommended, but in such cases
          applicability statements that describe any limitations of the
          mechanism or necessary constraints will be provided.
@@ -3385,7 +3486,7 @@ Table of Contents
    The KT_128_SHA256_P256_PUBLIC and KT_128_SHA256_Ed25519_PUBLIC cipher
    suites are the same as KT_128_SHA256_P256 and KT_128_SHA256_Ed25519
    respectively, except that the search key function is the identity
-   function, Np is 0.  These cipher suites are only suitable for
+   function and Np is 0.  These cipher suites are only suitable for
    applications where labels are public.
 
 16.2.  KT Designated Expert Pool
