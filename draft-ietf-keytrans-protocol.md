@@ -29,6 +29,14 @@ author:
     email: "linkerfelix@gmail.com"
 
 normative:
+  SHS: DOI.10.6028/NIST.FIPS.180-4
+  DSS: DOI.10.6028/NIST.FIPS.186-5
+  SEC1:
+    target: https://www.secg.org/sec1-v2.pdf
+    title: "SEC 1: Elliptic Curve Cryptography, Version 2.0"
+    date: 2009-05-21
+    author:
+      - org: Standards for Efficient Cryptography Group
 
 informative:
   CONIKS:
@@ -70,7 +78,6 @@ informative:
       - name: Harika Kalidhindi
       - name: Seung Jin Yang
       - name: Raluca Ada Popa
-  SHS: DOI.10.6028/NIST.FIPS.180-4
   CREDENTIALS:
     target: https://Bren2010.github.io/draft-credentials/draft-mcmillion-keytrans-credentials.html
     title: "Key Transparency Credentials"
@@ -1476,7 +1483,7 @@ Throughout the document, `Hash.Nh` denotes the output length in bytes of the
 current cipher suite's hash function.
 
 Cipher suites are represented with the CipherSuite type and are defined in
-{{kt-cipher-suites}}.
+{{cipher-suite-definitions}}.
 
 ## Tree Head Signature
 
@@ -2963,6 +2970,116 @@ above itself and, whenever one fails, adding such a leaf to `leaves` and trying
 again.
 
 
+# Cipher Suite Definitions
+
+This section defines the cipher suites that are initially registered in
+{{kt-cipher-suites}}. Cipher suites with a name ending in `_PUBLIC` are only
+suitable for applications where labels are public.
+
+KT_128_SHA256_P256 is as follows:
+
+- The hash algorithm is SHA-256, as defined in {{SHS}}.
+  - `Hash.Nh` is 32.
+- The signature algorithm is ECDSA over the NIST curve P-256, as defined in
+  {{DSS}}. Messages are hashed with SHA-256 before being signed. Public keys are
+  encoded as an uncompressed point as defined in Section 2.3.3 of {{SEC1}}.
+  Signatures are encoded as the concatenation of two 32-byte big-endian
+  integers r and s.
+- The search key function is ECVRF-P256-SHA256-TAI as defined in {{!RFC9381}}.
+  The search key is the VRF output `beta_string` and the search key proof is the
+  VRF proof `pi_string`. Proofs are verified with `validate_key` set to TRUE.
+  Public keys are encoded as a compressed point as defined in Section 2.3.3 of
+  {{SEC1}}.
+  - `Np` is 81.
+- `Nc` is 16.
+- `Kc` is the byte sequence equal to the hex-encoded string
+  `d821f8790d97709796b4d7903357c3f5`.
+
+KT_128_SHA256_Ed25519 is the same as KT_128_SHA256_P256, except that:
+
+- The signature algorithm is Ed25519 as defined in {{!RFC8032}}. Public key and
+  signature encodings are as defined in {{RFC8032}}.
+- The search key function is ECVRF-EDWARDS25519-SHA512-TAI as defined in
+  {{!RFC9381}}. The search key is the first 32 bytes of the VRF output
+  `beta_string` and the search key proof is the VRF proof `pi_string`. Proofs
+  are verified with `validate_key` set to TRUE. Public keys are encoded as
+  defined in {{Section 5.1.2 of RFC8032}}.
+  - `Np` is 80.
+
+KT_128_SHA256_MLDSA44 is the same as KT_128_SHA256_Ed25519, except that:
+
+- The signature algorithm is ML-DSA as defined in
+  {{!MLDSA=DOI.10.6028/NIST.FIPS.204}}, with the parameter set ML-DSA-44. The
+  context string is empty and the pre-hash variant is not used. Public key and
+  signature encodings are as defined in {{MLDSA}}.
+
+While signatures in KT_128_SHA256_MLDSA44 are intended to be secure against an
+attacker with a quantum computer, the privacy of labels is not. Such an attacker
+can recover the private key of the search key function and use it to test
+guesses for the label of any prefix tree leaf it has observed, including leaves
+it observed before having access to a quantum computer.
+
+KT_128_SHA256_P256_PUBLIC is the same as KT_128_SHA256_P256, except that:
+
+- The search key function is the identity function.
+  - `Np` is 0.
+
+KT_128_SHA256_Ed25519_PUBLIC is the same as KT_128_SHA256_Ed25519, except that:
+
+- The search key function is the identity function.
+  - `Np` is 0.
+
+KT_128_SHA256_MLDSA44_PUBLIC is the same as KT_128_SHA256_MLDSA44, except that:
+
+- The search key function is the identity function.
+  - `Np` is 0.
+
+KT_192_SHA384_P384_PUBLIC is the same as KT_128_SHA256_P256_PUBLIC, except that:
+
+- The hash algorithm is SHA-384, as defined in {{SHS}}.
+  - `Hash.Nh` is 48.
+- The signature algorithm is ECDSA over the NIST curve P-384, as defined in
+  {{DSS}}. Messages are hashed with SHA-384 before being signed. Public keys are
+  encoded as an uncompressed point as defined in Section 2.3.3 of {{SEC1}}.
+  Signatures are encoded as the concatenation of two 48-byte big-endian
+  integers r and s.
+- `Nc` is 24.
+
+KT_192_SHA384_Ed448_PUBLIC is the same as KT_192_SHA384_P384_PUBLIC, except
+that:
+
+- The signature algorithm is Ed448 as defined in {{!RFC8032}}, with an empty
+  context string. Public key and signature encodings are as defined in
+  {{RFC8032}}.
+
+KT_192_SHA384_MLDSA65_PUBLIC is the same as KT_128_SHA256_MLDSA44_PUBLIC, except
+that:
+
+- The hash algorithm is SHA-384, as defined in {{SHS}}.
+  - `Hash.Nh` is 48.
+- The ML-DSA parameter set is ML-DSA-65.
+- `Nc` is 24.
+
+KT_256_SHA512_P521_PUBLIC is the same as KT_192_SHA384_P384_PUBLIC, except that:
+
+- The hash algorithm is SHA-512, as defined in {{SHS}}.
+  - `Hash.Nh` is 64.
+- The signature algorithm is ECDSA over the NIST curve P-521, as defined in
+  {{DSS}}. Messages are hashed with SHA-512 before being signed. Public keys are
+  encoded as an uncompressed point as defined in Section 2.3.3 of {{SEC1}}.
+  Signatures are encoded as the concatenation of two 66-byte big-endian
+  integers r and s.
+- `Nc` is 32.
+
+KT_256_SHA512_MLDSA87_PUBLIC is the same as KT_192_SHA384_MLDSA65_PUBLIC, except
+that:
+
+- The hash algorithm is SHA-512, as defined in {{SHS}}.
+  - `Hash.Nh` is 64.
+- The ML-DSA parameter set is ML-DSA-87.
+- `Nc` is 32.
+
+
 # Security Considerations
 
 The security properties provided by this protocol are discussed in detail in
@@ -3082,7 +3199,11 @@ follow the naming convention:
 ~~~ tls-presentation
 uint16 CipherSuite;
 CipherSuite KT_LVL_HASH_SIG = VALUE;
+CipherSuite KT_LVL_HASH_SIG_PUBLIC = VALUE;
 ~~~
+
+The `_PUBLIC` suffix is used for cipher suites that provide no privacy for
+labels.
 
 The columns in the registry are as follows:
 
@@ -3096,12 +3217,10 @@ The columns in the registry are as follows:
   - Y: Indicates that the item is RECOMMENDED. This only means that the
     associated mechanism is fit for the purpose for which it was defined.
     Careful reading of the documentation for the mechanism is necessary to
-    understand the applicability of that mechanism. A cipher suite may, for
-    example, be recommended that is only suitable for use in applications where
-    the set of labels in the Transparency Log is public. Mechanisms with
-    limited applicability may be recommended, but in such cases applicability
-    statements that describe any limitations of the mechanism or necessary
-    constraints will be provided.
+    understand the applicability of that mechanism. Mechanisms with limited
+    applicability may be recommended, but in such cases applicability statements
+    that describe any limitations of the mechanism or necessary constraints will
+    be provided.
   - N: Indicates that the item's associated mechanism has not been evaluated and
     is not RECOMMENDED (as opposed to being NOT RECOMMENDED). This does not
     mean that the mechanism is flawed.
@@ -3118,41 +3237,16 @@ Initial contents:
 | 0x0000          | RESERVED                     | - | RFC XXXX |
 | 0x0001          | KT_128_SHA256_P256           | Y | RFC XXXX |
 | 0x0002          | KT_128_SHA256_Ed25519        | Y | RFC XXXX |
-| 0x0003          | KT_128_SHA256_P256_PUBLIC    | Y | RFC XXXX |
-| 0x0004          | KT_128_SHA256_Ed25519_PUBLIC | Y | RFC XXXX |
+| 0x0003          | KT_128_SHA256_MLDSA44        | Y | RFC XXXX |
+| 0x0004          | KT_128_SHA256_P256_PUBLIC    | Y | RFC XXXX |
+| 0x0005          | KT_128_SHA256_Ed25519_PUBLIC | Y | RFC XXXX |
+| 0x0006          | KT_128_SHA256_MLDSA44_PUBLIC | Y | RFC XXXX |
+| 0x0007          | KT_192_SHA384_P384_PUBLIC    | Y | RFC XXXX |
+| 0x0008          | KT_192_SHA384_Ed448_PUBLIC   | Y | RFC XXXX |
+| 0x0009          | KT_192_SHA384_MLDSA65_PUBLIC | Y | RFC XXXX |
+| 0x000A          | KT_256_SHA512_P521_PUBLIC    | Y | RFC XXXX |
+| 0x000B          | KT_256_SHA512_MLDSA87_PUBLIC | Y | RFC XXXX |
 | 0xF000 - 0xFFFF | Reserved for Private Use     | - | RFC XXXX |
-
-The KT_128_SHA256_P256 and KT_128_SHA256_Ed25519 cipher suites share the
-following primitives and parameters:
-
-- The hash algorithm is SHA-256, as defined in {{SHS}}.
-- `Nc`: 16
-- `Kc`: The byte sequence equal to the hex-encoded string `d821f8790d97709796b4d7903357c3f5`
-- `Hash.Nh`: 32
-
-The KT_128_SHA256_P256 cipher suite is as follows:
-
-- The signature algorithm is ECDSA over the NIST curve P-256. Messages are
-  hashed with SHA-256 before being signed. Public keys are encoded as an
-  uncompressed point as defined in SEC 1, Version 2.0, Section 2.3.3. Signatures
-  are encoded as the concatenation of two 256-bit big endian integers r and s.
-- The search key function is ECVRF-P256-SHA256-TAI as defined in {{!RFC9381}}.
-  Public keys are encoded as a compressed point as defined in SEC 1, Version
-  2.0, Section 2.3.3.
-  - `Np` is 81.
-
-The KT_128_SHA256_Ed25519 cipher suite is as follows:
-
-- The signature algorithm is Ed25519 as defined in {{!RFC8032}}. Public key and
-  signature encodings are as defined in {{RFC8032}}.
-- The search key function is ECVRF-EDWARDS25519-SHA512-TAI as defined in
-  {{!RFC9381}} with the output truncated to 32 bytes.
-  - `Np` is 80.
-
-The KT_128_SHA256_P256_PUBLIC and KT_128_SHA256_Ed25519_PUBLIC cipher suites are
-the same as KT_128_SHA256_P256 and KT_128_SHA256_Ed25519 respectively, except
-that the search key function is the identity function and `Np` is 0. These
-cipher suites are only suitable for applications where labels are public.
 
 ## KT Designated Expert Pool {#de}
 
