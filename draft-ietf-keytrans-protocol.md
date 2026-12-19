@@ -1778,42 +1778,22 @@ where `Hash` denotes the cipher suite hash function.
 
 ## Prefix Tree
 
-Each label-version pair in the prefix tree is represented by the following
-structure:
+The value of a leaf node in the prefix tree is computed as the hash, with the
+cipher suite hash function, of the following structure:
 
 ~~~ tls-presentation
 struct {
   opaque search_key<V>;
   opaque commitment[Hash.Nh];
-} PrefixEntry;
-~~~
-
-`search_key` contains the search key for the label-version pair and `commitment`
-contains the commitment to the corresponding `UpdateValue` structure. This
-structure is hashed with the cipher suite hash function to produce `key_hash`:
-
-~~~ pseudocode
-key_hash = Hash(0x02 || PrefixEntry)
-~~~
-
-The value of a leaf node in the prefix tree is computed as the hash of the
-following structure:
-
-~~~ tls-presentation
-struct {
-  opaque key_hash[Hash.Nh];
-  opaque commitment[Hash.Nh];
 } PrefixLeaf;
 ~~~
 
 ~~~ pseudocode
-leaf.value = Hash(0x03 || PrefixLeaf)
+leaf.value = Hash(0x02 || PrefixLeaf)
 ~~~
 
-`key_hash` and `commitment` contain the values described above. Including
-`key_hash` instead of the search key itself allows users to verify that a leaf
-is for a different search key than the one they searched for, without being
-shown the leaf's search key.
+`search_key` contains the search key for the label-version pair and `commitment`
+contains the commitment to the corresponding `UpdateValue` structure.
 
 The value of a parent node in the prefix tree is computed as the hash of the
 following structure:
@@ -1827,7 +1807,7 @@ struct {
 ~~~
 
 ~~~ pseudocode
-parent.value = Hash(0x04 || PrefixParent)
+parent.value = Hash(0x03 || PrefixParent)
 ~~~
 
 `separator` contains the parent's separator, and `left` and `right` contain the
@@ -1949,20 +1929,20 @@ walk(lookups, depth, lo, hi):    # lo and hi may be unbounded
     return the next value from elements
   if any lookup in lookups has a result with this depth:
     verify that every lookup in lookups has a result with this depth
-    leaf = the PrefixLeaf computed from the search key and known commitment
-           for each inclusion result, and the provided PrefixLeaf for each
-           nonInclusionLeaf result
+    leaf = PrefixLeaf(search key, known commitment) for each inclusion
+           result, and the provided PrefixLeaf for each nonInclusionLeaf
+           result
     verify that these are all the same PrefixLeaf
-    for each lookup with a nonInclusionLeaf result:
-      verify that leaf.key_hash is not equal to
-        Hash(0x02 || PrefixEntry(search key, leaf.commitment))
-    return Hash(0x03 || leaf)
+    verify that the search key of each nonInclusionLeaf lookup is not
+      equal to leaf.search_key
+    verify that lo <= leaf.search_key < hi
+    return Hash(0x02 || leaf)
   s = the next value from separators
   verify that lo < s < hi
   left = walk(lookups whose search key is less than s, depth + 1, lo, s)
   right = walk(lookups whose search key is greater than or equal to s,
                depth + 1, s, hi)
-  return Hash(0x04 || PrefixParent(s, left, right))
+  return Hash(0x03 || PrefixParent(s, left, right))
 
 root = walk(all lookups, 0, unbounded, unbounded)
 verify that every value in separators and elements was consumed
@@ -2845,9 +2825,9 @@ entry.
 struct {
   uint64 timestamp;
 
-  PrefixEntry added<V>;
-  PrefixEntry removed<V>;
-  PrefixEntry leaves<V>;
+  PrefixLeaf added<V>;
+  PrefixLeaf removed<V>;
+  PrefixLeaf leaves<V>;
 
   PrefixProof proof;
 
@@ -2857,17 +2837,12 @@ struct {
 ~~~
 
 The `timestamp` field contains the timestamp of the corresponding log entry. The
-`added` field contains a `PrefixEntry` structure for each leaf that was added to
+`added` field contains a `PrefixLeaf` structure for each leaf that was added to
 the prefix tree in the corresponding log entry. The `removed` field contains a
-`PrefixEntry` structure for each leaf that was removed from the prefix tree. The
-`leaves` field contains a `PrefixEntry` structure for each leaf that this log
-entry leaves unchanged, but that is either:
-
-- The leaf where the search for an element of `added` terminated, since the
-  auditor needs to know its search key to verify the separator between the two,
-  or
-- A leaf whose search path the Transparency Log expands so that it can rebalance
-  the nodes along it.
+`PrefixLeaf` structure for each leaf that was removed from the prefix tree. The
+`leaves` field contains a `PrefixLeaf` structure for each leaf that this log
+entry leaves unchanged, but whose search path the Transparency Log expands so
+that it can rebalance the nodes along it.
 
 The new prefix tree is described relative to `proof`. The *units* of `proof`
 are its leaves and the subtrees whose values are given in `proof.elements`, in
@@ -2898,14 +2873,13 @@ An auditor processes a single `AuditorUpdate` by following these steps:
    `search_key` in `leaves` is also in `added` or `removed`.
 3. For each element of `added` where the same search key is not in `removed`,
    verify that `proof` is empty or that the `PrefixSearchResult` provided in
-   `proof` has a `result_type` of `nonInclusionLeaf`, and that its `leaf` field
-   matches the `PrefixLeaf` computed from an element of `removed` or `leaves`.
+   `proof` has a `result_type` of `nonInclusionLeaf`.
 4. Verify that the `PrefixSearchResult` provided in `proof` for each element of
    `removed` and `leaves` has a `result_type` of `inclusion`.
 5. For each element of `removed`, verify that, with the addition of the new log
    entry, the prefix tree leaf was published in at least one
    distinguished log entry before removal.
-6. With `proof` and the `PrefixEntry` structures in `removed` and `leaves`,
+6. With `proof` and the `PrefixLeaf` structures in `removed` and `leaves`,
    compute the root value of the previous log entry's prefix tree. Verify that
    this matches the auditor's state.
 7. Compute the units of `proof`. Remove each leaf in `removed`, then insert
@@ -2947,7 +2921,7 @@ for i in 0 .. len(units) - 1:
   while stack is not empty and the top entry of stack has depth d:
     verify that d > 0
     (_, left, last) = pop the top entry of stack
-    v = Hash(0x04 || PrefixParent(separators[last], left, v))
+    v = Hash(0x03 || PrefixParent(separators[last], left, v))
     d = d - 1
   push (d, v, i) onto stack
 
