@@ -3595,62 +3595,42 @@ hashContent(node):
         <h3 id="name-prefix-tree-2">
 <a href="#section-11.9" class="section-number selfRef">11.9. </a><a href="#name-prefix-tree-2" class="section-name selfRef">Prefix Tree</a>
         </h3>
-<p id="section-11.9-1">Each label-version pair in the prefix tree is represented by the following
-structure:<a href="#section-11.9-1" class="pilcrow">¶</a></p>
+<p id="section-11.9-1">The value of a leaf node in the prefix tree is computed as the hash, with the
+cipher suite hash function, of the following structure:<a href="#section-11.9-1" class="pilcrow">¶</a></p>
 <div class="lang-tls-presentation sourcecode" id="section-11.9-2">
 <pre>
 struct {
   opaque search_key&lt;V&gt;;
   opaque commitment[Hash.Nh];
-} PrefixEntry;
+} PrefixLeaf;
 </pre><a href="#section-11.9-2" class="pilcrow">¶</a>
 </div>
-<p id="section-11.9-3"><code>search_key</code> contains the search key for the label-version pair and <code>commitment</code>
-contains the commitment to the corresponding <code>UpdateValue</code> structure. This
-structure is hashed with the cipher suite hash function to produce <code>key_hash</code>:<a href="#section-11.9-3" class="pilcrow">¶</a></p>
-<div class="lang-pseudocode sourcecode" id="section-11.9-4">
+<div class="lang-pseudocode sourcecode" id="section-11.9-3">
 <pre>
-key_hash = Hash(0x02 || PrefixEntry)
-</pre><a href="#section-11.9-4" class="pilcrow">¶</a>
+leaf.value = Hash(0x02 || PrefixLeaf)
+</pre><a href="#section-11.9-3" class="pilcrow">¶</a>
 </div>
-<p id="section-11.9-5">The value of a leaf node in the prefix tree is computed as the hash of the
+<p id="section-11.9-4"><code>search_key</code> contains the search key for the label-version pair and <code>commitment</code>
+contains the commitment to the corresponding <code>UpdateValue</code> structure.<a href="#section-11.9-4" class="pilcrow">¶</a></p>
+<p id="section-11.9-5">The value of a parent node in the prefix tree is computed as the hash of the
 following structure:<a href="#section-11.9-5" class="pilcrow">¶</a></p>
 <div class="lang-tls-presentation sourcecode" id="section-11.9-6">
-<pre>
-struct {
-  opaque key_hash[Hash.Nh];
-  opaque commitment[Hash.Nh];
-} PrefixLeaf;
-</pre><a href="#section-11.9-6" class="pilcrow">¶</a>
-</div>
-<div class="lang-pseudocode sourcecode" id="section-11.9-7">
-<pre>
-leaf.value = Hash(0x03 || PrefixLeaf)
-</pre><a href="#section-11.9-7" class="pilcrow">¶</a>
-</div>
-<p id="section-11.9-8"><code>key_hash</code> and <code>commitment</code> contain the values described above. Including
-<code>key_hash</code> instead of the search key itself allows users to verify that a leaf
-is for a different search key than the one they searched for, without being
-shown the leaf's search key.<a href="#section-11.9-8" class="pilcrow">¶</a></p>
-<p id="section-11.9-9">The value of a parent node in the prefix tree is computed as the hash of the
-following structure:<a href="#section-11.9-9" class="pilcrow">¶</a></p>
-<div class="lang-tls-presentation sourcecode" id="section-11.9-10">
 <pre>
 struct {
   opaque separator&lt;V&gt;;
   opaque left[Hash.Nh];
   opaque right[Hash.Nh];
 } PrefixParent;
-</pre><a href="#section-11.9-10" class="pilcrow">¶</a>
+</pre><a href="#section-11.9-6" class="pilcrow">¶</a>
 </div>
-<div class="lang-pseudocode sourcecode" id="section-11.9-11">
+<div class="lang-pseudocode sourcecode" id="section-11.9-7">
 <pre>
-parent.value = Hash(0x04 || PrefixParent)
-</pre><a href="#section-11.9-11" class="pilcrow">¶</a>
+parent.value = Hash(0x03 || PrefixParent)
+</pre><a href="#section-11.9-7" class="pilcrow">¶</a>
 </div>
-<p id="section-11.9-12"><code>separator</code> contains the parent's separator, and <code>left</code> and <code>right</code> contain the
+<p id="section-11.9-8"><code>separator</code> contains the parent's separator, and <code>left</code> and <code>right</code> contain the
 values of the parent's left and right children. The root value of an empty
-prefix tree is an all-zero byte string of length <code>Hash.Nh</code>.<a href="#section-11.9-12" class="pilcrow">¶</a></p>
+prefix tree is an all-zero byte string of length <code>Hash.Nh</code>.<a href="#section-11.9-8" class="pilcrow">¶</a></p>
 </section>
 </div>
 </section>
@@ -3785,20 +3765,20 @@ walk(lookups, depth, lo, hi):    # lo and hi may be unbounded
     return the next value from elements
   if any lookup in lookups has a result with this depth:
     verify that every lookup in lookups has a result with this depth
-    leaf = the PrefixLeaf computed from the search key and known commitment
-           for each inclusion result, and the provided PrefixLeaf for each
-           nonInclusionLeaf result
+    leaf = PrefixLeaf(search key, known commitment) for each inclusion
+           result, and the provided PrefixLeaf for each nonInclusionLeaf
+           result
     verify that these are all the same PrefixLeaf
-    for each lookup with a nonInclusionLeaf result:
-      verify that leaf.key_hash is not equal to
-        Hash(0x02 || PrefixEntry(search key, leaf.commitment))
-    return Hash(0x03 || leaf)
+    verify that the search key of each nonInclusionLeaf lookup is not
+      equal to leaf.search_key
+    verify that lo &lt;= leaf.search_key &lt; hi
+    return Hash(0x02 || leaf)
   s = the next value from separators
   verify that lo &lt; s &lt; hi
   left = walk(lookups whose search key is less than s, depth + 1, lo, s)
   right = walk(lookups whose search key is greater than or equal to s,
                depth + 1, s, hi)
-  return Hash(0x04 || PrefixParent(s, left, right))
+  return Hash(0x03 || PrefixParent(s, left, right))
 
 root = walk(all lookups, 0, unbounded, unbounded)
 verify that every value in separators and elements was consumed
@@ -4888,9 +4868,9 @@ entry.<a href="#section-14.2-2" class="pilcrow">¶</a></p>
 struct {
   uint64 timestamp;
 
-  PrefixEntry added&lt;V&gt;;
-  PrefixEntry removed&lt;V&gt;;
-  PrefixEntry leaves&lt;V&gt;;
+  PrefixLeaf added&lt;V&gt;;
+  PrefixLeaf removed&lt;V&gt;;
+  PrefixLeaf leaves&lt;V&gt;;
 
   PrefixProof proof;
 
@@ -4900,23 +4880,13 @@ struct {
 </pre><a href="#section-14.2-3" class="pilcrow">¶</a>
 </div>
 <p id="section-14.2-4">The <code>timestamp</code> field contains the timestamp of the corresponding log entry. The
-<code>added</code> field contains a <code>PrefixEntry</code> structure for each leaf that was added to
+<code>added</code> field contains a <code>PrefixLeaf</code> structure for each leaf that was added to
 the prefix tree in the corresponding log entry. The <code>removed</code> field contains a
-<code>PrefixEntry</code> structure for each leaf that was removed from the prefix tree. The
-<code>leaves</code> field contains a <code>PrefixEntry</code> structure for each leaf that this log
-entry leaves unchanged, but that is either:<a href="#section-14.2-4" class="pilcrow">¶</a></p>
-<ul class="normal">
-<li class="normal" id="section-14.2-5.1">
-            <p id="section-14.2-5.1.1">The leaf where the search for an element of <code>added</code> terminated, since the
-auditor needs to know its search key to verify the separator between the two,
-or<a href="#section-14.2-5.1.1" class="pilcrow">¶</a></p>
-</li>
-          <li class="normal" id="section-14.2-5.2">
-            <p id="section-14.2-5.2.1">A leaf whose search path the Transparency Log expands so that it can rebalance
-the nodes along it.<a href="#section-14.2-5.2.1" class="pilcrow">¶</a></p>
-</li>
-        </ul>
-<p id="section-14.2-6">The new prefix tree is described relative to <code>proof</code>. The <em>units</em> of <code>proof</code>
+<code>PrefixLeaf</code> structure for each leaf that was removed from the prefix tree. The
+<code>leaves</code> field contains a <code>PrefixLeaf</code> structure for each leaf that this log
+entry leaves unchanged, but whose search path the Transparency Log expands so
+that it can rebalance the nodes along it.<a href="#section-14.2-4" class="pilcrow">¶</a></p>
+<p id="section-14.2-5">The new prefix tree is described relative to <code>proof</code>. The <em>units</em> of <code>proof</code>
 are its leaves and the subtrees whose values are given in <code>proof.elements</code>, in
 left-to-right order. Each subtree whose value is given in <code>proof.elements</code> has
 the interval of search keys implied by the separators above it. After the
@@ -4924,66 +4894,65 @@ leaves in <code>removed</code> are dropped and the leaves in <code>added</code> 
 the units are exactly the leaves and unmodified subtrees of the new prefix tree.
 The <code>depths</code> field contains the depth of each unit in the new prefix tree, in
 left-to-right order. The <code>separators</code> field contains the separator between each
-pair of adjacent units, in left-to-right order.<a href="#section-14.2-6" class="pilcrow">¶</a></p>
-<p id="section-14.2-7">The <code>proof</code> field contains a batch lookup proof in the previous log entry's
+pair of adjacent units, in left-to-right order.<a href="#section-14.2-5" class="pilcrow">¶</a></p>
+<p id="section-14.2-6">The <code>proof</code> field contains a batch lookup proof in the previous log entry's
 prefix tree for all search keys referenced by <code>added</code>, <code>removed</code>, or <code>leaves</code>.
 The <code>proof.results</code> field contains the search result for each element of <code>added</code>
 in the order provided, followed by the search result for each element of
 <code>removed</code> in the order provided, and finally the search result for each element
-of <code>leaves</code> in the order provided.<a href="#section-14.2-7" class="pilcrow">¶</a></p>
-<p id="section-14.2-8">An auditor processes a single <code>AuditorUpdate</code> by following these steps:<a href="#section-14.2-8" class="pilcrow">¶</a></p>
-<ol start="1" type="1" class="normal type-1" id="section-14.2-9">
-<li id="section-14.2-9.1">
-            <p id="section-14.2-9.1.1">Verify that <code>timestamp</code> is greater than or equal to the timestamp of the
-previous log entry.<a href="#section-14.2-9.1.1" class="pilcrow">¶</a></p>
+of <code>leaves</code> in the order provided.<a href="#section-14.2-6" class="pilcrow">¶</a></p>
+<p id="section-14.2-7">An auditor processes a single <code>AuditorUpdate</code> by following these steps:<a href="#section-14.2-7" class="pilcrow">¶</a></p>
+<ol start="1" type="1" class="normal type-1" id="section-14.2-8">
+<li id="section-14.2-8.1">
+            <p id="section-14.2-8.1.1">Verify that <code>timestamp</code> is greater than or equal to the timestamp of the
+previous log entry.<a href="#section-14.2-8.1.1" class="pilcrow">¶</a></p>
 </li>
-          <li id="section-14.2-9.2">
-            <p id="section-14.2-9.2.1">Verify that the elements of <code>added</code> are sorted in ascending order by
+          <li id="section-14.2-8.2">
+            <p id="section-14.2-8.2.1">Verify that the elements of <code>added</code> are sorted in ascending order by
 <code>search_key</code> and that the same <code>search_key</code> is not present twice. Verify the
 same in <code>removed</code>. Note that a search key in <code>added</code> is also allowed to be in
 <code>removed</code>. Verify that the elements of <code>leaves</code> are sorted in ascending order
 by <code>search_key</code>, that the same <code>search_key</code> is not present twice, and that no
-<code>search_key</code> in <code>leaves</code> is also in <code>added</code> or <code>removed</code>.<a href="#section-14.2-9.2.1" class="pilcrow">¶</a></p>
+<code>search_key</code> in <code>leaves</code> is also in <code>added</code> or <code>removed</code>.<a href="#section-14.2-8.2.1" class="pilcrow">¶</a></p>
 </li>
-          <li id="section-14.2-9.3">
-            <p id="section-14.2-9.3.1">For each element of <code>added</code> where the same search key is not in <code>removed</code>,
+          <li id="section-14.2-8.3">
+            <p id="section-14.2-8.3.1">For each element of <code>added</code> where the same search key is not in <code>removed</code>,
 verify that <code>proof</code> is empty or that the <code>PrefixSearchResult</code> provided in
-<code>proof</code> has a <code>result_type</code> of <code>nonInclusionLeaf</code>, and that its <code>leaf</code> field
-matches the <code>PrefixLeaf</code> computed from an element of <code>removed</code> or <code>leaves</code>.<a href="#section-14.2-9.3.1" class="pilcrow">¶</a></p>
+<code>proof</code> has a <code>result_type</code> of <code>nonInclusionLeaf</code>.<a href="#section-14.2-8.3.1" class="pilcrow">¶</a></p>
 </li>
-          <li id="section-14.2-9.4">
-            <p id="section-14.2-9.4.1">Verify that the <code>PrefixSearchResult</code> provided in <code>proof</code> for each element of
-<code>removed</code> and <code>leaves</code> has a <code>result_type</code> of <code>inclusion</code>.<a href="#section-14.2-9.4.1" class="pilcrow">¶</a></p>
+          <li id="section-14.2-8.4">
+            <p id="section-14.2-8.4.1">Verify that the <code>PrefixSearchResult</code> provided in <code>proof</code> for each element of
+<code>removed</code> and <code>leaves</code> has a <code>result_type</code> of <code>inclusion</code>.<a href="#section-14.2-8.4.1" class="pilcrow">¶</a></p>
 </li>
-          <li id="section-14.2-9.5">
-            <p id="section-14.2-9.5.1">For each element of <code>removed</code>, verify that, with the addition of the new log
+          <li id="section-14.2-8.5">
+            <p id="section-14.2-8.5.1">For each element of <code>removed</code>, verify that, with the addition of the new log
 entry, the prefix tree leaf was published in at least one
-distinguished log entry before removal.<a href="#section-14.2-9.5.1" class="pilcrow">¶</a></p>
+distinguished log entry before removal.<a href="#section-14.2-8.5.1" class="pilcrow">¶</a></p>
 </li>
-          <li id="section-14.2-9.6">
-            <p id="section-14.2-9.6.1">With <code>proof</code> and the <code>PrefixEntry</code> structures in <code>removed</code> and <code>leaves</code>,
+          <li id="section-14.2-8.6">
+            <p id="section-14.2-8.6.1">With <code>proof</code> and the <code>PrefixLeaf</code> structures in <code>removed</code> and <code>leaves</code>,
 compute the root value of the previous log entry's prefix tree. Verify that
-this matches the auditor's state.<a href="#section-14.2-9.6.1" class="pilcrow">¶</a></p>
+this matches the auditor's state.<a href="#section-14.2-8.6.1" class="pilcrow">¶</a></p>
 </li>
-          <li id="section-14.2-9.7">
-            <p id="section-14.2-9.7.1">Compute the units of <code>proof</code>. Remove each leaf in <code>removed</code>, then insert
+          <li id="section-14.2-8.7">
+            <p id="section-14.2-8.7.1">Compute the units of <code>proof</code>. Remove each leaf in <code>removed</code>, then insert
 each leaf in <code>added</code> in order. The search for each search key in <code>added</code>
 terminated at a leaf, so it never falls inside the interval of a subtree
 whose value is given in <code>proof.elements</code>. Compute the new root value of the
 prefix tree as shown below. Compute the new root value of the log tree after
-adding a leaf with the specified <code>timestamp</code> and prefix tree root value.<a href="#section-14.2-9.7.1" class="pilcrow">¶</a></p>
+adding a leaf with the specified <code>timestamp</code> and prefix tree root value.<a href="#section-14.2-8.7.1" class="pilcrow">¶</a></p>
 </li>
-          <li id="section-14.2-9.8">
-            <p id="section-14.2-9.8.1">Optionally, provide an <code>AuditorTreeHead</code> to the Service Operator where
+          <li id="section-14.2-8.8">
+            <p id="section-14.2-8.8.1">Optionally, provide an <code>AuditorTreeHead</code> to the Service Operator where
 <code>AuditorTreeHead.timestamp</code> is set to <code>timestamp</code> and
 <code>AuditorTreeHead.tree_size</code> is set to the new size of the log tree after the
 addition of the new leaf. The signature is computed with the log tree root
-value computed in the previous step.<a href="#section-14.2-9.8.1" class="pilcrow">¶</a></p>
+value computed in the previous step.<a href="#section-14.2-8.8.1" class="pilcrow">¶</a></p>
 </li>
         </ol>
-<p id="section-14.2-10">The new root value of the prefix tree is computed from the units, <code>depths</code>, and
-<code>separators</code> as follows:<a href="#section-14.2-10" class="pilcrow">¶</a></p>
-<div class="lang-pseudocode sourcecode" id="section-14.2-11">
+<p id="section-14.2-9">The new root value of the prefix tree is computed from the units, <code>depths</code>, and
+<code>separators</code> as follows:<a href="#section-14.2-9" class="pilcrow">¶</a></p>
+<div class="lang-pseudocode sourcecode" id="section-14.2-10">
 <pre>
 if there are no units:
   verify that depths and separators are empty
@@ -5008,18 +4977,18 @@ for i in 0 .. len(units) - 1:
   while stack is not empty and the top entry of stack has depth d:
     verify that d &gt; 0
     (_, left, last) = pop the top entry of stack
-    v = Hash(0x04 || PrefixParent(separators[last], left, v))
+    v = Hash(0x03 || PrefixParent(separators[last], left, v))
     d = d - 1
   push (d, v, i) onto stack
 
 verify that stack contains exactly one entry, and that its depth is 0
 return the value of that entry
-</pre><a href="#section-14.2-11" class="pilcrow">¶</a>
+</pre><a href="#section-14.2-10" class="pilcrow">¶</a>
 </div>
-<p id="section-14.2-12">Checking each separator against the units on either side of it prevents the
+<p id="section-14.2-11">Checking each separator against the units on either side of it prevents the
 Transparency Log from making a leaf unreachable by searches without listing it
-in <code>removed</code>, which would allow it to avoid the check in step 5.<a href="#section-14.2-12" class="pilcrow">¶</a></p>
-<p id="section-14.2-13">Rebalancing the prefix tree after an insertion only modifies nodes on the
+in <code>removed</code>, which would allow it to avoid the check in step 5.<a href="#section-14.2-11" class="pilcrow">¶</a></p>
+<p id="section-14.2-12">Rebalancing the prefix tree after an insertion only modifies nodes on the
 search path of the inserted search key and their children, which are already
 present in <code>proof</code>. Removing a leaf may require rebalancing at a node that is
 not on the removed search key's search path, or leave a separator that cannot
@@ -5027,7 +4996,7 @@ be checked against the interval of an adjacent subtree. In either case, the
 Transparency Log adds a leaf from the affected subtree to <code>leaves</code>. A
 Transparency Log can construct an <code>AuditorUpdate</code> by performing the checks
 above itself and, whenever one fails, adding such a leaf to <code>leaves</code> and trying
-again.<a href="#section-14.2-13" class="pilcrow">¶</a></p>
+again.<a href="#section-14.2-12" class="pilcrow">¶</a></p>
 </section>
 </div>
 </section>
