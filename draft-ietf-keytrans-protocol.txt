@@ -5,7 +5,7 @@
 KEYTRANS Working Group                                      B. McMillion
 Internet-Draft                                               Independent
 Intended status: Standards Track                               F. Linker
-Expires: 19 June 2027                                   16 December 2026
+Expires: 22 June 2027                                   19 December 2026
 
 
                        Key Transparency Protocol
@@ -54,7 +54,7 @@ Status of This Memo
    time.  It is inappropriate to use Internet-Drafts as reference
    material or to cite them other than as "work in progress."
 
-   This Internet-Draft will expire on 19 June 2027.
+   This Internet-Draft will expire on 22 June 2027.
 
 Copyright Notice
 
@@ -107,7 +107,7 @@ Table of Contents
      11.4.  Full Tree Head Verification
      11.5.  Update Format
      11.6.  Commitment
-     11.7.  Verifiable Random Function
+     11.7.  Search Keys
      11.8.  Log Tree
      11.9.  Prefix Tree
    12. Tree Proofs
@@ -124,14 +124,15 @@ Table of Contents
    14. Third Parties
      14.1.  Management
      14.2.  Auditing
-   15. Security Considerations
-     15.1.  Padding
-   16. IANA Considerations
-     16.1.  KT Cipher Suites
-     16.2.  KT Designated Expert Pool
-   17. References
-     17.1.  Normative References
-     17.2.  Informative References
+   15. Cipher Suite Definitions
+   16. Security Considerations
+     16.1.  Padding
+   17. IANA Considerations
+     17.1.  KT Cipher Suites
+     17.2.  KT Designated Expert Pool
+   18. References
+     18.1.  Normative References
+     18.2.  Informative References
    Appendix A.  Implicit Binary Search Tree
    Appendix B.  Binary Ladder
    Appendix C.  CombinedTreeProof Implementation
@@ -353,97 +354,104 @@ Table of Contents
 
 3.3.  Prefix Tree
 
-   Prefix trees store a mapping between search keys and their
-   corresponding values, with the ability to efficiently prove that a
-   search key's value was looked up correctly.
+   Prefix trees are binary search trees that store a mapping between
+   search keys and their corresponding values, with the ability to
+   efficiently prove that a search key's value was looked up correctly.
 
-   Each leaf node in a prefix tree represents a specific mapping from
-   search key to value, while each parent node represents some prefix
-   which all search keys in the subtree headed by that node have in
-   common.  The subtree headed by a parent's left child contains all
-   search keys that share its prefix followed by an additional 0 bit,
-   while the subtree headed by a parent's right child contains all
-   search keys that share its prefix followed by an additional 1 bit.
-
-   The root node, in particular, represents the empty string as a
-   prefix.  The root's left child contains all search keys that begin
-   with a 0 bit, while the right child contains all search keys that
-   begin with a 1 bit.
+   Each leaf node represents a specific mapping from a search key to a
+   value.  Each parent node has exactly two children and a _separator_.
+   A separator is a byte string that is greater than every search key in
+   the subtree headed by the parent's left child, and less than or equal
+   to every search key in the subtree headed by the parent's right
+   child.  Search keys and separators are compared as byte strings,
+   where a byte string that is a proper prefix of another sorts first.
 
    A prefix tree can be searched by starting at the root node and moving
-   to the left child if the first bit of a search key is 0, or the right
-   child if the first bit is 1.  This is then repeated for the second
-   bit, third bit, and so on until the search either terminates at a
-   leaf node (which may or may not be for the desired search key), or a
-   parent node that lacks the desired child.
+   to the left child if the search key is less than the root's
+   separator, or the right child otherwise.  This is then repeated
+   recursively until the search terminates at a leaf node, which may or
+   may not be for the desired search key.
 
-                        X
-                        |
-                .-------+-----.
-               /               \
-               0                1
-               |                |
-               |             .--+-.
-               |            /      \
-               0           0        |
-              / \         / \       |
-             /   \       /   \      |
-   Key:   00010 00101 10001 10111 11011
-   Value:     A     B     C     D     E
+                             [c]
+                              |
+                       .------+------.
+                      /               \
+                     [b]             [d]
+                      |               |
+                   .--+--.         .--+--.
+                  /       \       /       \
+   Search Key:  alice    bob    carol    dave
+   Value:         A       B       C       D
 
-              Figure 5: A prefix tree containing five leaves.
+      Figure 5: A prefix tree containing four leaves.  Separators are
+                             shown in brackets.
 
-   New key-value pairs are added to the tree by searching it according
-   to the same process.  If the search terminates at a parent without a
-   left or right child, a new leaf is simply added as the parent's
-   missing child.  If the search terminates at a leaf for the wrong
-   search key, one or more intermediate nodes are added until the new
-   leaf and the existing leaf would no longer reside in the same place.
-   That is, until we reach the first bit that differs between the new
-   search key and the existing search key.
+   New mappings are added to the tree by searching it according to the
+   same process.  If the tree is empty, the new leaf becomes the root.
+   Otherwise, the leaf where the search terminates is replaced by a new
+   parent node, whose children are that leaf and a new leaf for the new
+   key-value pair, ordered by search key.  The Transparency Log may then
+   rebalance the tree.
 
    An existing key-value pair may be removed from the tree by removing
-   the corresponding leaf node.  If the removed leaf's sibling is a
-   parent node, no other changes are made.  If the removed leaf's
-   sibling is another leaf, the remaining leaf replaces its parent,
-   moving it up one level in the tree.  This is repeated until the
-   remaining leaf either has an existing sibling or becomes the root.
-   This removes any intermediate parent nodes that were previously
-   necessary only to separate the two leaves, resulting in the same tree
-   as if the key-value pair had never been added.  As a result, the
-   prefix tree is _history independent_, meaning that it depends only on
-   the key-value pairs it currently contains and not the history of
-   additions and removals.
+   the corresponding leaf node.  If the leaf is the root, the tree
+   becomes empty.  Otherwise, the removed leaf's sibling replaces its
+   parent, moving the sibling up one level in the tree, and the parent's
+   separator is discarded.  As with additions, the Transparency Log may
+   then rebalance the tree.
 
-                             X
-                             |
-                      .------+------.
-                     /               \
-                    0                 1
-                    |                 |
-                 .--+-.            .--+-.
-                /      \          /      \
-               0        |        0        |
-              / \       |       / \       |
-             /   \      |      /   \      |
-   Index: 00010 00101 01101 10001 10111 11011
-   Value:     A     B     F     C     D     E
+   Rebalancing the tree means rearranging some of its parent nodes,
+   without changing the leaves or their order, so that leaves are not
+   unnecessarily deep.  The Transparency Log controls the balance of the
+   tree through the separators that it chooses for each parent node.
+   The Transparency Log is able to choose separators in any manner it
+   finds appropriate.  Other participants do not restrict its choices as
+   long as specific leaves remain present in the tree and it remains
+   possible to find them through the search process described above.
+
+   In some cipher suites, search keys are chosen in a way that is
+   indistinguishable from random and unpredictable to outside parties.
+   When using one of these cipher suites, the Transparency Log MAY leave
+   the tree unbalanced.  In this case, the average leaf's depth will be
+   approximately the logarithm of the total number of leaves, and the
+   deepest leaf will be twice as deep as the average leaf.
+
+   When not using one of these cipher suites, the Transparency Log
+   SHOULD actively balance the tree to prevent arbitrarily long search
+   paths from being created.  Using an AVL tree is RECOMMENDED due to
+   its low worst-case bound and the practical difficulty for an
+   adversary to intentionally cause a worst-case tree structure.
+
+                                [c]
+                                 |
+                       .---------+---------.
+                      /                     \
+                     [b]                   [d]
+                      |                     |
+                   .--+--.             .----+----.
+                  /       \           /           \
+                  |       |         [cat]         |
+                  |       |           |           |
+                  |       |        .--+--.        |
+                  |       |       /       \       |
+   Search Key:  alice    bob    carol    cat     dave
+   Value:         A       B       C       E       D
 
        Figure 6: The previous prefix tree after adding the key-value
-                             pair: 01101 -> F.
+                              pair: cat -> E.
 
-   The value of a leaf node is the encoded key-value pair, while the
-   value of a parent node is the hash of the combined values of its left
-   and right children (or a stand-in value when one of the children
-   doesn't exist).
+   The value of a leaf node is a hash of its key-value pair, while the
+   value of a parent node is the hash of the combined values of its
+   separator and its left and right children.
 
    An inclusion proof is given by providing the leaf value, along with
-   the value of each copath node along the search path.  A non-inclusion
-   proof is given by providing an abridged inclusion proof that follows
-   the path for the intended search key, but ends either at a stand-in
-   leaf or a leaf for a different search key.  In either case, the proof
-   is verified by hashing together the leaf with the copath values and
-   checking that the result equals the root value of the tree.
+   the separator of each parent node and the value of each copath node
+   along the search path.  A non-inclusion proof is given by providing
+   an inclusion proof that follows the path for the intended search key,
+   but ends at a leaf for a different search key.  In either case, the
+   proof is verified by hashing together the leaf with the separators
+   and copath values and checking that the result equals the root value
+   of the tree.
 
 3.4.  Combined Tree
 
@@ -467,13 +475,20 @@ Table of Contents
    supports both efficient consistency proofs and can be efficiently
    searched.
 
-   Note that, while a Transparency Log implementation would likely
-   maintain a single logical prefix tree, every modification to the
-   prefix tree changes its root value, and the updated root value is
-   then stored in the log tree.  As part of the protocol, the
-   Transparency Log is often required to perform lookups in different
-   versions of the prefix tree.  Different versions of the prefix tree
-   are identified by the log entry where their root value was stored.
+   The search key for a label-version pair is computed with a function
+   specified by the Transparency Log's cipher suite, as described in
+   Section 11.1.  Users may not be able to execute this function
+   themselves.  To allow users to learn the search key for a label-
+   version pair and verify that it's correct, the Transparency Log
+   provides them with a *search key proof*. If users are able to compute
+   search keys themselves, search key proofs are empty.
+
+   Modifying the prefix tree changes its root value, and the updated
+   root value is then stored in a new log entry.  While a Transparency
+   Log implementation would likely maintain a single logical prefix
+   tree, the protocol often requires it to perform lookups in different
+   versions of the prefix tree.  Each version is identified by the log
+   entry where its root value was stored.
 
            o                                   o
       o----+----.                   o----------+---------o
@@ -486,13 +501,11 @@ Table of Contents
         T_n of when it was created and the new prefix tree root hash
                                    PT_n.
 
-   It's also worth noting that an arbitrary number of label-version
-   pairs can be added or removed from the prefix tree between subsequent
-   log entries.  That is, the Transparency Log is not constrained to
-   making one change to the prefix tree per log entry.  This allows
-   changes to the prefix tree to be efficiently batched, and batching
-   prefix tree modifications allows Transparency Logs to achieve
-   significantly higher throughput than they otherwise would be able to.
+   An arbitrary number of label-version pairs can be added to or removed
+   from the prefix tree between subsequent log entries.  Batching
+   modifications together in this way allows Transparency Logs to
+   achieve significantly higher throughput than if each log entry were
+   limited to a single change.
 
 4.  Updating Views of the Tree
 
@@ -1037,7 +1050,7 @@ Table of Contents
    1.  The *monitoring map*: a map from a position in the log to the
        greatest version of the label proven to exist at that position.
 
-   2.  The *version cache*: the VRF output and commitment for each
+   2.  The *version cache*: the search key and commitment for each
        version of the label that would be looked up in a monitoring
        binary ladder targeting any version in the monitoring map.
 
@@ -1048,7 +1061,7 @@ Table of Contents
    unchanged.  Otherwise, if the position is already in the map, the
    greater of the two versions is kept.
 
-   The user populates the version cache with the VRF outputs and
+   The user populates the version cache with the search keys and
    commitments obtained while verifying the search.  As the map is
    updated, the user can discard entries that are no longer needed for
    any of the monitoring binary ladders.
@@ -1152,13 +1165,14 @@ Table of Contents
        provided.  Verify that each version is less than or equal to the
        one prior.
 
-   3.  Obtain VRF proofs for version zero of the label and all other
-       versions of the label that would appear in a search binary ladder
-       where the target version was any of the versions given in step 2.
+   3.  Obtain search key proofs for version zero of the label and all
+       other versions of the label that would appear in a search binary
+       ladder where the target version was any of the versions given in
+       step 2.
 
    4.  Obtain the commitment to the label's value at each version where
-       a VRF proof was provided in step 3 and the version is understood
-       to exist based on the information provided in step 2.
+       a search key proof was provided in step 3 and the version is
+       understood to exist based on the information provided in step 2.
 
    5.  Obtain a search binary ladder from each log entry in the list
        computed in step 1 where the target version is the corresponding
@@ -1174,11 +1188,12 @@ Table of Contents
    individually as described in Section 9.
 
    If no starting position was provided, the algorithm above inspects no
-   log entries and only provides the VRF proof for version zero of the
-   label.  The label owner's state then reflects that no log entries
-   have been verified and that no versions of the label are known.  The
-   label owner processes every existing version of the label, starting
-   with the one created first, as described in Section 9.
+   log entries and only provides the search key proof for version zero
+   of the label.  The label owner's state then reflects that no log
+   entries have been verified and that no versions of the label are
+   known.  The label owner processes every existing version of the
+   label, starting with the one created first, as described in
+   Section 9.
 
    Note that versions of the label that already exist at the starting
    position are accepted as the label owner's initial state, rather than
@@ -1308,7 +1323,7 @@ Table of Contents
        that have not yet been verified to be correctly represented in a
        distinguished log entry.
 
-   5.  The *version cache*: the VRF output for each version of the label
+   5.  The *version cache*: the search key for each version of the label
        that would be looked up in any of the following binary ladders,
        along with the corresponding commitment if that version exists:
 
@@ -1378,7 +1393,7 @@ Table of Contents
       the signature produced by the Service Operator over each new
       version.
 
-   *  VRF proofs for the following versions of the label:
+   *  Search key proofs for the following versions of the label:
 
       -  Compute the set of all versions that would be contained in a
          search binary ladder for the new greatest version of the label.
@@ -1389,7 +1404,7 @@ Table of Contents
       -  Of the versions matching the two criteria above, omit any
          versions that would be contained in a search binary ladder for
          the previous greatest version of the label, as the label owner
-         retains these VRF outputs in their owner state (see
+         retains these search keys in their owner state (see
          Section 8.3.4).  If there was no previous greatest version of
          the label, omit only version zero.
 
@@ -1646,7 +1661,14 @@ Table of Contents
 
    *  A signature algorithm
 
-   *  A Verifiable Random Function (VRF) algorithm
+   *  A *search key function* that deterministically maps a label-
+      version pair to a search key in the prefix tree.  If this function
+      requires a private key, meaning that users can't execute it
+      themselves, the cipher suite also specifies how to produce a
+      search key proof and how to verify it with the corresponding
+      public key.
+
+   *  Np: The size in bytes of a search key proof
 
    *  Nc: The size in bytes of commitment openings
 
@@ -1655,19 +1677,20 @@ Table of Contents
    The hash algorithm is used to calculate intermediate and root values
    of hash trees.  The signature algorithm is used for signatures from
    both the Service Operator and the Third Party, if one is present.
-   The VRF is used for preserving the privacy of labels.
 
-   Throughout the document, the following shorthands are used to denote
-   different parameters of the current cipher suite:
+   The search key function is typically defined as a Verifiable Random
+   Function (VRF) to preserve the privacy of labels.  However, some
+   cipher suites defined in this document use the identity function as
+   their search key function.  These cipher suites provide no privacy
+   for labels and are only suitable for applications where the set of
+   labels in the Transparency Log is public.  In these cipher suites, Np
+   is 0 and Configuration.search_key_public_key is always empty.
 
-   *  Hash.Nh denotes the hash function's output length in bytes.
-
-   *  VRF.Nh denotes the VRF algorithm's output length in bytes.
-
-   *  VRF.Np denotes the VRF algorithm's proof size in bytes.
+   Throughout the document, Hash.Nh denotes the output length in bytes
+   of the current cipher suite's hash function.
 
    Cipher suites are represented with the CipherSuite type and are
-   defined in Section 16.1.
+   defined in Section 15.
 
 11.2.  Tree Head Signature
 
@@ -1700,7 +1723,7 @@ Table of Contents
      CipherSuite ciphersuite;
      DeploymentMode mode;
      opaque signature_public_key<V>;
-     opaque vrf_public_key<V>;
+     opaque search_key_public_key<V>;
 
      select (Configuration.mode) {
        case thirdPartyManagement:
@@ -1724,14 +1747,14 @@ Table of Contents
    } TreeHeadTBS;
 
    The ciphersuite field contains the cipher suite for the Transparency
-   Log, chosen from the registry in Section 16.1.  The mode field
+   Log, chosen from the registry in Section 17.1.  The mode field
    specifies whether the Transparency Log is deployed in Contact
    Monitoring mode, or with a Third-Party Manager or Auditor.  The
    signature_public_key field contains the public key to use for
    verifying signatures on the TreeHeadTBS structure.  The
-   vrf_public_key field contains the VRF public key to use for
-   evaluating VRF proofs provided in the BinaryLadderStep.proof field
-   described in Section 13.1.
+   search_key_public_key field contains the public key to use when
+   verifying the proofs in BinaryLadderStep.proof, described in
+   Section 13.1, that the search key function was executed correctly.
 
    If the deployment mode specifies a Third-Party Manager, a public key
    is provided in leaf_public_key.  This public key is used to verify
@@ -1918,17 +1941,20 @@ Table of Contents
    information in compliance with privacy laws, discussed further in
    [ARCH].
 
-11.7.  Verifiable Random Function
+11.7.  Search Keys
 
    Each label-version pair corresponds to a unique search key in the
-   prefix tree.  This search key is the output of executing the VRF,
-   with the private key corresponding to Configuration.vrf_public_key,
-   on the combined label and version:
+   prefix tree.  This search key is the output of executing the search
+   key function, with the private key corresponding to
+   Configuration.search_key_public_key, on the label-version pair's
+   search key input.  The search key input is the label with each 0x00
+   byte replaced by the two bytes 0x00 0xFF, followed by the two bytes
+   0x00 0x00, followed by the version encoded as a 4-byte big-endian
+   integer.
 
-   struct {
-     opaque label<V>;
-     uint32 version;
-   } VrfInput;
+   When the search key function is the identity function, this places
+   all versions of a label next to each other in the prefix tree, and
+   labels that share a prefix near each other.
 
 11.8.  Log Tree
 
@@ -1961,23 +1987,50 @@ Table of Contents
 
 11.9.  Prefix Tree
 
-   The value of a leaf node in the prefix tree is computed as the hash,
-   with the cipher suite hash function, of the following structure:
+   Each label-version pair in the prefix tree is represented by the
+   following structure:
 
-   leaf.value = Hash(0x02 || vrf_output || commitment)
+   struct {
+     opaque search_key<V>;
+     opaque commitment[Hash.Nh];
+   } PrefixEntry;
 
-   vrf_output contains the VRF output for the label-version pair and
+   search_key contains the search key for the label-version pair and
    commitment contains the commitment to the corresponding UpdateValue
-   structure.
+   structure.  This structure is hashed with the cipher suite hash
+   function to produce key_hash:
 
-   The value of a parent node in the prefix tree is computed by hashing
-   together the values of its left and right children:
+   key_hash = Hash(0x02 || PrefixEntry)
 
-   parent.value = Hash(0x03 || parent.leftChild.value || parent.rightChild.value)
+   The value of a leaf node in the prefix tree is computed as the hash
+   of the following structure:
 
-   If one of the children does not exist, an all-zero byte string of
-   length Hash.Nh is used instead.  The root value of an empty prefix
-   tree is also an all-zero byte string of length Hash.Nh.
+   struct {
+     opaque key_hash[Hash.Nh];
+     opaque commitment[Hash.Nh];
+   } PrefixLeaf;
+
+   leaf.value = Hash(0x03 || PrefixLeaf)
+
+   key_hash and commitment contain the values described above.
+   Including key_hash instead of the search key itself allows users to
+   verify that a leaf is for a different search key than the one they
+   searched for, without being shown the leaf's search key.
+
+   The value of a parent node in the prefix tree is computed as the hash
+   of the following structure:
+
+   struct {
+     opaque separator<V>;
+     opaque left[Hash.Nh];
+     opaque right[Hash.Nh];
+   } PrefixParent;
+
+   parent.value = Hash(0x04 || PrefixParent)
+
+   separator contains the parent's separator, and left and right contain
+   the values of the parent's left and right children.  The root value
+   of an empty prefix tree is an all-zero byte string of length Hash.Nh.
 
 12.  Tree Proofs
 
@@ -2039,14 +2092,8 @@ Table of Contents
      reserved(0),
      inclusion(1),
      nonInclusionLeaf(2),
-     nonInclusionParent(3),
      (255)
    } PrefixSearchResultType;
-
-   struct {
-     opaque vrf_output[VRF.Nh];
-     opaque commitment[Hash.Nh];
-   } PrefixLeaf;
 
    struct {
      PrefixSearchResultType result_type;
@@ -2058,7 +2105,12 @@ Table of Contents
    } PrefixSearchResult;
 
    struct {
+     opaque value<V>;
+   } Separator;
+
+   struct {
      PrefixSearchResult results<V>;
+     Separator separators<V>;
      HashValue elements<V>;
    } PrefixProof;
 
@@ -2075,34 +2127,49 @@ Table of Contents
       key.  In this case, the terminal node is provided since it cannot
       be inferred.
 
-   *  nonInclusionParent for the stand-in leaf of a parent node that
-      lacks the desired child.
-
    The depth field indicates the depth of the terminal node of the
    search and is provided to assist proof verification.  The root node
    of the prefix tree corresponds to a depth of 0, the root's children
-   correspond to a depth of 1, and so on recursively.  In the context of
-   a nonInclusionParent result, the depth field contains the depth of
-   the missing (stand-in) leaf node, not the depth of the parent.
+   correspond to a depth of 1, and so on recursively.
 
    Each entry in the results array conveys the leaf node where a search
-   terminated.  The elements array consists of the fewest node values
-   that can be hashed together with these leaves to produce the root.
-   The content of the elements array is kept in left-to-right order: if
-   a node is present in the root's left subtree, its value is listed
-   before any values from nodes that are in the root's right subtree,
-   and so on recursively.  In the event that a node does not exist, an
-   all-zero byte string of length Hash.Nh is listed instead.
+   terminated.  The separators array contains the separator of every
+   parent node on the search paths, in the order that a depth-first,
+   left-to-right traversal reaches them.  The elements array contains
+   the value of every subtree that no search path enters, in left-to-
+   right order: if a node is present in the root's left subtree, its
+   value is listed before any values from nodes that are in the root's
+   right subtree, and so on recursively.
 
-   If the prefix tree is empty, the result for each search key is
-   nonInclusionParent with a depth of 0.  In this case, elements is
-   empty and the root value is an all-zero byte string of length
-   Hash.Nh.
+   If the prefix tree is empty, results, separators, and elements are
+   all empty, no search key is included, and the root value is an all-
+   zero byte string of length Hash.Nh.  Otherwise, the proof is verified
+   by computing the root value of the prefix tree as shown below.  For
+   each search key whose result is inclusion, the user already knows the
+   corresponding commitment.
 
-   Otherwise, the proof is verified by hashing together the provided
-   values in the left/right arrangement dictated by the bits of the
-   search keys, and checking that the result equals the root value of
-   the prefix tree.
+   walk(lookups, depth, lo, hi):    # lo and hi may be unbounded
+     if lookups is empty:
+       return the next value from elements
+     if any lookup in lookups has a result with this depth:
+       verify that every lookup in lookups has a result with this depth
+       leaf = the PrefixLeaf computed from the search key and known commitment
+              for each inclusion result, and the provided PrefixLeaf for each
+              nonInclusionLeaf result
+       verify that these are all the same PrefixLeaf
+       for each lookup with a nonInclusionLeaf result:
+         verify that leaf.key_hash is not equal to
+           Hash(0x02 || PrefixEntry(search key, leaf.commitment))
+       return Hash(0x03 || leaf)
+     s = the next value from separators
+     verify that lo < s < hi
+     left = walk(lookups whose search key is less than s, depth + 1, lo, s)
+     right = walk(lookups whose search key is greater than or equal to s,
+                  depth + 1, s, hi)
+     return Hash(0x04 || PrefixParent(s, left, right))
+
+   root = walk(all lookups, 0, unbounded, unbounded)
+   verify that every value in separators and elements was consumed
 
 12.3.  Combined Tree
 
@@ -2377,7 +2444,7 @@ Table of Contents
    structure:
 
    struct {
-     opaque proof[VRF.Np];
+     opaque proof[Np];
      optional<HashValue> commitment;
    } BinaryLadderStep;
 
@@ -2402,12 +2469,12 @@ Table of Contents
    Each BinaryLadderStep structure contains information related to one
    version of the label in the binary ladder for the target version,
    listed in the same order that the versions are output by the
-   algorithm in Section 5.  The proof field contains the VRF proof.  The
-   commitment field contains the commitment to the label's value at that
-   version.  The commitment field is omitted only for versions of the
-   label that don't exist and for the target version of the label.  The
-   commitment to the target version is computed directly from opening
-   and value.
+   algorithm in Section 5.  The proof field contains the search key
+   proof.  The commitment field contains the commitment to the label's
+   value at that version.  The commitment field is omitted only for
+   versions of the label that don't exist and for the target version of
+   the label.  The commitment to the target version is computed directly
+   from opening and value.
 
    The search field contains the output of updating the user's view of
    the tree to match TreeHead.tree_size followed by either a fixed-
@@ -2421,7 +2488,7 @@ Table of Contents
        binary_ladder and that no commitment value is provided for the
        target version.
 
-   3.  Compute the VRF output for each version of the label from the
+   3.  Compute the search key for each version of the label from the
        proofs in binary_ladder.  Compute the commitment to the value of
        the target version with opening and value.
 
@@ -2563,7 +2630,7 @@ Table of Contents
        binary_ladder and that a commitment is provided for each version
        in greatest_versions.  (Note that the existence of a version does
        not require the existence of all lesser versions.)  Compute the
-       VRF output for each version of the label from the proofs in
+       search key for each version of the label from the proofs in
        binary_ladder.
 
    3.  Verify the proof in init as described in Section 8.3.1.
@@ -2577,9 +2644,9 @@ Table of Contents
 
    Note that if start was absent in the request, the response
    greatest_versions will be empty and binary_ladder will contain only
-   the VRF proof for version zero (with no commitment).  All versions of
-   the label are processed by the user through the algorithm in
-   Section 9.
+   the search key proof for version zero (with no commitment).  All
+   versions of the label are processed by the user through the algorithm
+   in Section 9.
 
 13.4.  Owner Monitoring
 
@@ -2777,7 +2844,7 @@ Table of Contents
    Third-Party Management mode, the suffix field contains the Service
    Operator's signature over the new value.
 
-   The binary_ladder field contains VRF proofs for the versions
+   The binary_ladder field contains search key proofs for the versions
    specified in Section 9.1 in ascending order by version.  If a version
    of a label exists and is less than the user's advertised
    greatest_version, the commitment to the label's value at that version
@@ -2804,7 +2871,7 @@ Table of Contents
 
    4.  Verify that the expected number of entries is present in
        binary_ladder, that all of the proofs properly evaluate into a
-       VRF output, and that no commitment is provided for any version
+       search key, and that no commitment is provided for any version
        greater than greatest_version.
 
    5.  Verify the proof in update as described in Section 9.1.
@@ -3056,26 +3123,41 @@ Table of Contents
    struct {
      uint64 timestamp;
 
-     PrefixLeaf added<V>;
-     PrefixLeaf removed<V>;
-     PrefixLeaf leaves<V>;
+     PrefixEntry added<V>;
+     PrefixEntry removed<V>;
+     PrefixEntry leaves<V>;
 
      PrefixProof proof;
+
+     uint8 depths<V>;
+     Separator separators<V>;
    } AuditorUpdate;
 
    The timestamp field contains the timestamp of the corresponding log
-   entry.  The added field contains the list of PrefixLeaf structures
-   that were added to the prefix tree in the corresponding log entry.
-   The removed field contains the list of PrefixLeaf structures that
-   were removed from the prefix tree.  The leaves field contains the
-   list of PrefixLeaf structures that were moved to a higher level
-   (closer to the root) because their sibling became empty.
+   entry.  The added field contains a PrefixEntry structure for each
+   leaf that was added to the prefix tree in the corresponding log
+   entry.  The removed field contains a PrefixEntry structure for each
+   leaf that was removed from the prefix tree.  The leaves field
+   contains a PrefixEntry structure for each leaf that this log entry
+   leaves unchanged, but that is either:
 
-   The leaves field is necessary because without it only the hash of
-   these leaf nodes would be present in the proof, and the auditor
-   wouldn't know that their position in the tree should be changed (as
-   discussed in Section 3.3).  This would result in the auditor and the
-   Service Operator computing different root values for the prefix tree.
+   *  The leaf where the search for an element of added terminated,
+      since the auditor needs to know its search key to verify the
+      separator between the two, or
+
+   *  A leaf whose search path the Transparency Log expands so that it
+      can rebalance the nodes along it.
+
+   The new prefix tree is described relative to proof.  The _units_ of
+   proof are its leaves and the subtrees whose values are given in
+   proof.elements, in left-to-right order.  Each subtree whose value is
+   given in proof.elements has the interval of search keys implied by
+   the separators above it.  After the leaves in removed are dropped and
+   the leaves in added are inserted in order, the units are exactly the
+   leaves and unmodified subtrees of the new prefix tree.  The depths
+   field contains the depth of each unit in the new prefix tree, in
+   left-to-right order.  The separators field contains the separator
+   between each pair of adjacent units, in left-to-right order.
 
    The proof field contains a batch lookup proof in the previous log
    entry's prefix tree for all search keys referenced by added, removed,
@@ -3090,16 +3172,18 @@ Table of Contents
        of the previous log entry.
 
    2.  Verify that the elements of added are sorted in ascending order
-       by vrf_output and that the same vrf_output is not present twice.
-       Verify the same in removed.  Note that a VRF output in added is
+       by search_key and that the same search_key is not present twice.
+       Verify the same in removed.  Note that a search key in added is
        also allowed to be in removed.  Verify that the elements of
-       leaves are sorted in ascending order by vrf_output, that the same
-       vrf_output is not present twice, and that no vrf_output in leaves
+       leaves are sorted in ascending order by search_key, that the same
+       search_key is not present twice, and that no search_key in leaves
        is also in added or removed.
 
-   3.  For each element of added where the same VRF output is not in
-       removed, verify that the PrefixSearchResult provided in proof has
-       a result_type of nonInclusionParent or nonInclusionLeaf.
+   3.  For each element of added where the same search key is not in
+       removed, verify that proof is empty or that the
+       PrefixSearchResult provided in proof has a result_type of
+       nonInclusionLeaf, and that its leaf field matches the PrefixLeaf
+       computed from an element of removed or leaves.
 
    4.  Verify that the PrefixSearchResult provided in proof for each
        element of removed and leaves has a result_type of inclusion.
@@ -3108,14 +3192,17 @@ Table of Contents
        the new log entry, the prefix tree leaf was published in at least
        one distinguished log entry before removal.
 
-   6.  With proof and the PrefixLeaf structures in removed and leaves,
+   6.  With proof and the PrefixEntry structures in removed and leaves,
        compute the root value of the previous log entry's prefix tree.
        Verify that this matches the auditor's state.
 
-   7.  With proof and the PrefixLeaf structures in added, removed, and
-       leaves, compute the new root value of the prefix tree.  Compute
-       the new root value of the log tree after adding a leaf with the
-       specified timestamp and prefix tree root value.
+   7.  Compute the units of proof.  Remove each leaf in removed, then
+       insert each leaf in added in order.  The search for each search
+       key in added terminated at a leaf, so it never falls inside the
+       interval of a subtree whose value is given in proof.elements.
+       Compute the new root value of the prefix tree as shown below.
+       Compute the new root value of the log tree after adding a leaf
+       with the specified timestamp and prefix tree root value.
 
    8.  Optionally, provide an AuditorTreeHead to the Service Operator
        where AuditorTreeHead.timestamp is set to timestamp and
@@ -3123,7 +3210,195 @@ Table of Contents
        after the addition of the new leaf.  The signature is computed
        with the log tree root value computed in the previous step.
 
-15.  Security Considerations
+   The new root value of the prefix tree is computed from the units,
+   depths, and separators as follows:
+
+   if there are no units:
+     verify that depths and separators are empty
+     return an all-zero byte string of length Hash.Nh
+   verify that len(depths) == len(units)
+   verify that len(separators) == len(units) - 1
+
+   for i in 0 .. len(separators) - 1:
+     s, left, right = separators[i], units[i], units[i + 1]
+     if left is a leaf:
+       verify that left.search_key < s
+     else:
+       verify that left's interval has an upper bound hi, and that hi <= s
+     if right is a leaf:
+       verify that s <= right.search_key
+     else:
+       verify that right's interval has a lower bound lo, and that s <= lo
+
+   stack = []    # entries are (depth, value, index of last unit)
+   for i in 0 .. len(units) - 1:
+     d, v = depths[i], the value of units[i]
+     while stack is not empty and the top entry of stack has depth d:
+       verify that d > 0
+       (_, left, last) = pop the top entry of stack
+       v = Hash(0x04 || PrefixParent(separators[last], left, v))
+       d = d - 1
+     push (d, v, i) onto stack
+
+   verify that stack contains exactly one entry, and that its depth is 0
+   return the value of that entry
+
+   Checking each separator against the units on either side of it
+   prevents the Transparency Log from making a leaf unreachable by
+   searches without listing it in removed, which would allow it to avoid
+   the check in step 5.
+
+   Rebalancing the prefix tree after an insertion only modifies nodes on
+   the search path of the inserted search key and their children, which
+   are already present in proof.  Removing a leaf may require
+   rebalancing at a node that is not on the removed search key's search
+   path, or leave a separator that cannot be checked against the
+   interval of an adjacent subtree.  In either case, the Transparency
+   Log adds a leaf from the affected subtree to leaves.  A Transparency
+   Log can construct an AuditorUpdate by performing the checks above
+   itself and, whenever one fails, adding such a leaf to leaves and
+   trying again.
+
+15.  Cipher Suite Definitions
+
+   This section defines the cipher suites that are initially registered
+   in Section 17.1.  Cipher suites with a name ending in _PUBLIC are
+   only suitable for applications where labels are public.
+
+   KT_128_SHA256_P256 is as follows:
+
+   *  The hash algorithm is SHA-256, as defined in [SHS].
+
+      -  Hash.Nh is 32.
+
+   *  The signature algorithm is ECDSA over the NIST curve P-256, as
+      defined in [DSS].  Messages are hashed with SHA-256 before being
+      signed.  Public keys are encoded as an uncompressed point as
+      defined in Section 2.3.3 of [SEC1].  Signatures are encoded as the
+      concatenation of two 32-byte big-endian integers r and s.
+
+   *  The search key function is ECVRF-P256-SHA256-TAI as defined in
+      [RFC9381].  The search key is the VRF output beta_string and the
+      search key proof is the VRF proof pi_string.  Proofs are verified
+      with validate_key set to TRUE.  Public keys are encoded as a
+      compressed point as defined in Section 2.3.3 of [SEC1].
+
+      -  Np is 81.
+
+   *  Nc is 16.
+
+   *  Kc is the byte sequence equal to the hex-encoded string
+      d821f8790d97709796b4d7903357c3f5.
+
+   KT_128_SHA256_Ed25519 is the same as KT_128_SHA256_P256, except that:
+
+   *  The signature algorithm is Ed25519 as defined in [RFC8032].
+      Public key and signature encodings are as defined in [RFC8032].
+
+   *  The search key function is ECVRF-EDWARDS25519-SHA512-TAI as
+      defined in [RFC9381].  The search key is the first 32 bytes of the
+      VRF output beta_string and the search key proof is the VRF proof
+      pi_string.  Proofs are verified with validate_key set to TRUE.
+      Public keys are encoded as defined in Section 5.1.2 of [RFC8032].
+
+      -  Np is 80.
+
+   KT_128_SHA256_MLDSA44 is the same as KT_128_SHA256_Ed25519, except
+   that:
+
+   *  The signature algorithm is ML-DSA as defined in [MLDSA], with the
+      parameter set ML-DSA-44.  The context string is empty and the pre-
+      hash variant is not used.  Public key and signature encodings are
+      as defined in [MLDSA].
+
+   While signatures in KT_128_SHA256_MLDSA44 are intended to be secure
+   against an attacker with a quantum computer, the privacy of labels is
+   not.  Such an attacker can recover the private key of the search key
+   function and use it to test guesses for the label of any prefix tree
+   leaf it has observed, including leaves it observed before having
+   access to a quantum computer.
+
+   KT_128_SHA256_P256_PUBLIC is the same as KT_128_SHA256_P256, except
+   that:
+
+   *  The search key function is the identity function.
+
+      -  Np is 0.
+
+   KT_128_SHA256_Ed25519_PUBLIC is the same as KT_128_SHA256_Ed25519,
+   except that:
+
+   *  The search key function is the identity function.
+
+      -  Np is 0.
+
+   KT_128_SHA256_MLDSA44_PUBLIC is the same as KT_128_SHA256_MLDSA44,
+   except that:
+
+   *  The search key function is the identity function.
+
+      -  Np is 0.
+
+   KT_192_SHA384_P384_PUBLIC is the same as KT_128_SHA256_P256_PUBLIC,
+   except that:
+
+   *  The hash algorithm is SHA-384, as defined in [SHS].
+
+      -  Hash.Nh is 48.
+
+   *  The signature algorithm is ECDSA over the NIST curve P-384, as
+      defined in [DSS].  Messages are hashed with SHA-384 before being
+      signed.  Public keys are encoded as an uncompressed point as
+      defined in Section 2.3.3 of [SEC1].  Signatures are encoded as the
+      concatenation of two 48-byte big-endian integers r and s.
+
+   *  Nc is 24.
+
+   KT_192_SHA384_Ed448_PUBLIC is the same as KT_192_SHA384_P384_PUBLIC,
+   except that:
+
+   *  The signature algorithm is Ed448 as defined in [RFC8032], with an
+      empty context string.  Public key and signature encodings are as
+      defined in [RFC8032].
+
+   KT_192_SHA384_MLDSA65_PUBLIC is the same as
+   KT_128_SHA256_MLDSA44_PUBLIC, except that:
+
+   *  The hash algorithm is SHA-384, as defined in [SHS].
+
+      -  Hash.Nh is 48.
+
+   *  The ML-DSA parameter set is ML-DSA-65.
+
+   *  Nc is 24.
+
+   KT_256_SHA512_P521_PUBLIC is the same as KT_192_SHA384_P384_PUBLIC,
+   except that:
+
+   *  The hash algorithm is SHA-512, as defined in [SHS].
+
+      -  Hash.Nh is 64.
+
+   *  The signature algorithm is ECDSA over the NIST curve P-521, as
+      defined in [DSS].  Messages are hashed with SHA-512 before being
+      signed.  Public keys are encoded as an uncompressed point as
+      defined in Section 2.3.3 of [SEC1].  Signatures are encoded as the
+      concatenation of two 66-byte big-endian integers r and s.
+
+   *  Nc is 32.
+
+   KT_256_SHA512_MLDSA87_PUBLIC is the same as
+   KT_192_SHA384_MLDSA65_PUBLIC, except that:
+
+   *  The hash algorithm is SHA-512, as defined in [SHS].
+
+      -  Hash.Nh is 64.
+
+   *  The ML-DSA parameter set is ML-DSA-87.
+
+   *  Nc is 32.
+
+16.  Security Considerations
 
    The security properties provided by this protocol are discussed in
    detail in [ARCH].  Generally speaking, the Key Transparency protocol
@@ -3173,23 +3448,23 @@ Table of Contents
    protocol that provides transport-layer encryption and an appropriate
    level of authentication for both parties.
 
-15.1.  Padding
+16.1.  Padding
 
    As mentioned in Section 8.2 of [ARCH], a Transparency Log may obscure
    the size of its user base and the rate at which labels are updated by
    inserting random leaves, referred to as padding, into the prefix
-   tree.  Padding leaves added to a Transparency Log's prefix tree are
-   indistinguishable from leaves added in response to "real" activity.
-   However, these leaves may become distinguishable when they are
-   removed, if the Transparency Log removes padding leaves differently
-   than it removes real label-version pairs.  For example, if padding
-   leaves are always removed after a fixed amount of time, then any leaf
-   that is removed before then or is not removed past that point is
-   easily inferred to be real.
+   tree.  When using a VRF-based cipher suite, padding leaves added to a
+   Transparency Log's prefix tree are indistinguishable from leaves
+   added in response to "real" activity.  However, these leaves may
+   become distinguishable when they are removed, if the Transparency Log
+   removes padding leaves differently than it removes real label-version
+   pairs.  For example, if padding leaves are always removed after a
+   fixed amount of time, then any leaf that is removed before then or is
+   not removed past that point is easily inferred to be real.
 
    This is most obviously a concern for Transparency Logs deployed with
    a Third-Party Auditor.  The AuditorUpdate structure provides the
-   auditor with the VRF output of every leaf that is added to or removed
+   auditor with the search key of every leaf that is added to or removed
    from the prefix tree in a given log entry, which allows the auditor
    to link each removal to the log entry where the removed leaf was
    added, and to see exactly which leaves are removed together.
@@ -3233,22 +3508,22 @@ Table of Contents
    number chosen for that age, and there is always enough padding left
    to make up the difference.
 
-16.  IANA Considerations
+17.  IANA Considerations
 
    This document requests the creation of the following new IANA
    registry:
 
-   *  KT Cipher Suites (Section 16.1)
+   *  KT Cipher Suites (Section 17.1)
 
    This registry should be under a heading of "Key Transparency", and
    assignments are made via the Specification Required policy [RFC8126].
-   See Section 16.2 for additional information about the KT Designated
+   See Section 17.2 for additional information about the KT Designated
    Experts (DEs).
 
    RFC EDITOR: Please replace XXXX throughout with the RFC number
    assigned to this document.
 
-16.1.  KT Cipher Suites
+17.1.  KT Cipher Suites
 
    A cipher suite is a specific combination of cryptographic primitives
    and parameters to be used in an instantiation of the protocol.
@@ -3256,6 +3531,10 @@ Table of Contents
 
    uint16 CipherSuite;
    CipherSuite KT_LVL_HASH_SIG = VALUE;
+   CipherSuite KT_LVL_HASH_SIG_PUBLIC = VALUE;
+
+   The _PUBLIC suffix is used for cipher suites that provide no privacy
+   for labels.
 
    The columns in the registry are as follows:
 
@@ -3273,12 +3552,10 @@ Table of Contents
          that the associated mechanism is fit for the purpose for which
          it was defined.  Careful reading of the documentation for the
          mechanism is necessary to understand the applicability of that
-         mechanism.  A cipher suite may, for example, be recommended
-         that is only suitable for use in applications where the
-         Transparency Log's contents are public.  Mechanisms with
-         limited applicability may be recommended, but in such cases
-         applicability statements that describe any limitations of the
-         mechanism or necessary constraints will be provided.
+         mechanism.  Mechanisms with limited applicability may be
+         recommended, but in such cases applicability statements that
+         describe any limitations of the mechanism or necessary
+         constraints will be provided.
 
       -  N: Indicates that the item's associated mechanism has not been
          evaluated and is not RECOMMENDED (as opposed to being NOT
@@ -3294,59 +3571,39 @@ Table of Contents
 
    Initial contents:
 
-       +=================+==========================+===+==========+
-       | Value           | Name                     | R | Ref      |
-       +=================+==========================+===+==========+
-       | 0x0000          | RESERVED                 | - | RFC XXXX |
-       +-----------------+--------------------------+---+----------+
-       | 0x0001          | KT_128_SHA256_P256       | Y | RFC XXXX |
-       +-----------------+--------------------------+---+----------+
-       | 0x0002          | KT_128_SHA256_Ed25519    | Y | RFC XXXX |
-       +-----------------+--------------------------+---+----------+
-       | 0xF000 - 0xFFFF | Reserved for Private Use | - | RFC XXXX |
-       +-----------------+--------------------------+---+----------+
+     +=================+==============================+===+==========+
+     | Value           | Name                         | R | Ref      |
+     +=================+==============================+===+==========+
+     | 0x0000          | RESERVED                     | - | RFC XXXX |
+     +-----------------+------------------------------+---+----------+
+     | 0x0001          | KT_128_SHA256_P256           | Y | RFC XXXX |
+     +-----------------+------------------------------+---+----------+
+     | 0x0002          | KT_128_SHA256_Ed25519        | Y | RFC XXXX |
+     +-----------------+------------------------------+---+----------+
+     | 0x0003          | KT_128_SHA256_MLDSA44        | Y | RFC XXXX |
+     +-----------------+------------------------------+---+----------+
+     | 0x0004          | KT_128_SHA256_P256_PUBLIC    | Y | RFC XXXX |
+     +-----------------+------------------------------+---+----------+
+     | 0x0005          | KT_128_SHA256_Ed25519_PUBLIC | Y | RFC XXXX |
+     +-----------------+------------------------------+---+----------+
+     | 0x0006          | KT_128_SHA256_MLDSA44_PUBLIC | Y | RFC XXXX |
+     +-----------------+------------------------------+---+----------+
+     | 0x0007          | KT_192_SHA384_P384_PUBLIC    | Y | RFC XXXX |
+     +-----------------+------------------------------+---+----------+
+     | 0x0008          | KT_192_SHA384_Ed448_PUBLIC   | Y | RFC XXXX |
+     +-----------------+------------------------------+---+----------+
+     | 0x0009          | KT_192_SHA384_MLDSA65_PUBLIC | Y | RFC XXXX |
+     +-----------------+------------------------------+---+----------+
+     | 0x000A          | KT_256_SHA512_P521_PUBLIC    | Y | RFC XXXX |
+     +-----------------+------------------------------+---+----------+
+     | 0x000B          | KT_256_SHA512_MLDSA87_PUBLIC | Y | RFC XXXX |
+     +-----------------+------------------------------+---+----------+
+     | 0xF000 - 0xFFFF | Reserved for Private Use     | - | RFC XXXX |
+     +-----------------+------------------------------+---+----------+
 
                                   Table 1
 
-   Both cipher suites currently specified share the following primitives
-   and parameters:
-
-   *  The hash algorithm is SHA-256, as defined in [SHS].
-
-   *  Nc: 16
-
-   *  Kc: The byte sequence equal to the hex-encoded string
-      d821f8790d97709796b4d7903357c3f5
-
-   *  Hash.Nh: 32
-
-   *  VRF.Nh: 32
-
-   The KT_128_SHA256_P256 cipher suite is as follows:
-
-   *  The signature algorithm is ECDSA over the NIST curve P-256.
-      Messages are hashed with SHA-256 before being signed.  Public keys
-      are encoded as an uncompressed point as defined in SEC 1, Version
-      2.0, Section 2.3.3.  Signatures are encoded as the concatenation
-      of two 256-bit big endian integers r and s.
-
-   *  The VRF algorithm is ECVRF-P256-SHA256-TAI as defined in
-      [RFC9381].  Public keys are encoded as a compressed point as
-      defined in SEC 1, Version 2.0, Section 2.3.3.
-
-      -  VRF.Np is 81.
-
-   The KT_128_SHA256_Ed25519 cipher suite is as follows:
-
-   *  The signature algorithm is Ed25519 as defined in [RFC8032].
-      Public key and signature encodings are as defined in [RFC8032].
-
-   *  The VRF algorithm is ECVRF-EDWARDS25519-SHA512-TAI as defined in
-      [RFC9381] with the output truncated to 32 bytes.
-
-      -  VRF.Np is 80.
-
-16.2.  KT Designated Expert Pool
+17.2.  KT Designated Expert Pool
 
    Specification Required [RFC8126] registry requests are registered
    after a three-week review period on the KT Designated Expert (DE)
@@ -3384,9 +3641,22 @@ Table of Contents
    be perceived as creating a conflict of interest for a particular KT
    DE, that KT DE SHOULD defer to the judgment of the other KT DEs.
 
-17.  References
+18.  References
 
-17.1.  Normative References
+18.1.  Normative References
+
+   [SHS]      "Secure hash standard", National Institute of Standards
+              and Technology (U.S.), DOI 10.6028/nist.fips.180-4, 2015,
+              <https://doi.org/10.6028/nist.fips.180-4>.
+
+   [DSS]      "Digital Signature Standard (DSS)", National Institute of
+              Standards and Technology (U.S.),
+              DOI 10.6028/nist.fips.186-5, February 2023,
+              <https://doi.org/10.6028/nist.fips.186-5>.
+
+   [SEC1]     Standards for Efficient Cryptography Group, "SEC 1:
+              Elliptic Curve Cryptography, Version 2.0", 21 May 2009,
+              <https://www.secg.org/sec1-v2.pdf>.
 
    [RFC2119]  Bradner, S., "Key words for use in RFCs to Indicate
               Requirement Levels", BCP 14, RFC 2119,
@@ -3407,11 +3677,6 @@ Table of Contents
               DOI 10.17487/RFC2104, February 1997,
               <https://www.rfc-editor.org/rfc/rfc2104>.
 
-   [RFC8126]  Cotton, M., Leiba, B., and T. Narten, "Guidelines for
-              Writing an IANA Considerations Section in RFCs", BCP 26,
-              RFC 8126, DOI 10.17487/RFC8126, June 2017,
-              <https://www.rfc-editor.org/rfc/rfc8126>.
-
    [RFC9381]  Goldberg, S., Reyzin, L., Papadopoulos, D., and J. Včelák,
               "Verifiable Random Functions (VRFs)", RFC 9381,
               DOI 10.17487/RFC9381, August 2023,
@@ -3422,7 +3687,17 @@ Table of Contents
               DOI 10.17487/RFC8032, January 2017,
               <https://www.rfc-editor.org/rfc/rfc8032>.
 
-17.2.  Informative References
+   [MLDSA]    "Module-lattice-based digital signature standard",
+              National Institute of Standards and Technology (U.S.),
+              DOI 10.6028/nist.fips.204, August 2024,
+              <https://doi.org/10.6028/nist.fips.204>.
+
+   [RFC8126]  Cotton, M., Leiba, B., and T. Narten, "Guidelines for
+              Writing an IANA Considerations Section in RFCs", BCP 26,
+              RFC 8126, DOI 10.17487/RFC8126, June 2017,
+              <https://www.rfc-editor.org/rfc/rfc8126>.
+
+18.2.  Informative References
 
    [CONIKS]   Melara, M. S., Blankstein, A., Bonneau, J., Felten, E. W.,
               and M. J. Freedman, "CONIKS: Bringing Key Transparency to
@@ -3440,10 +3715,6 @@ Table of Contents
    [Merkle2]  Hu, Y., Hooshmand, K., Kalidhindi, H., Yang, S. J., and R.
               A. Popa, "Merkle^2: A Low-Latency Transparency Log
               System", 8 April 2021, <https://eprint.iacr.org/2021/453>.
-
-   [SHS]      "Secure hash standard", National Institute of Standards
-              and Technology (U.S.), DOI 10.6028/nist.fips.180-4, 2015,
-              <https://doi.org/10.6028/nist.fips.180-4>.
 
    [CREDENTIALS]
               McMillion, B., "Key Transparency Credentials", n.d.,
@@ -3613,8 +3884,8 @@ C.1.  Worked Example
 
    *  The user now performs a greatest-version search for a label whose
       greatest version is 2.  The versions looked up by a search binary
-      ladder for target version 2 are, in order: 0, 1, 3, 2.  VRF proofs
-      for exactly these versions are provided in
+      ladder for target version 2 are, in order: 0, 1, 3, 2.  Search key
+      proofs for exactly these versions are provided in
       SearchResponse.binary_ladder.
 
    *  T_12 - T_7 is greater than or equal to the Reasonable Monitoring
