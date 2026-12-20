@@ -30,7 +30,6 @@ author:
 
 normative:
   SHS: DOI.10.6028/NIST.FIPS.180-4
-  DSS: DOI.10.6028/NIST.FIPS.186-5
   SEC1:
     target: https://www.secg.org/sec1-v2.pdf
     title: "SEC 1: Elliptic Curve Cryptography, Version 2.0"
@@ -353,14 +352,12 @@ it remains possible to find them through the search process described above.
 In some cipher suites, search keys are chosen in a way that is indistinguishable
 from random and unpredictable to outside parties. When using one of these cipher
 suites, the Transparency Log MAY leave the tree unbalanced. In this case, the
-average leaf's depth will be approximately the logarithm of the total number of
-leaves, and the deepest leaf will be twice as deep as the average leaf.
+average leaf will be about 35% deeper than in a perfectly balanced tree, and the
+deepest leaf will be approximately twice as deep as the average leaf.
 
 When not using one of these cipher suites, the Transparency Log SHOULD actively
 balance the tree to prevent arbitrarily long search paths from being created.
-Using an AVL tree is RECOMMENDED due to its low worst-case bound and the
-practical difficulty for an adversary to intentionally cause a worst-case tree
-structure.
+The approach described in {{choosing-separators}} is RECOMMENDED.
 
 ~~~ aasvg
                              [c]
@@ -385,12 +382,59 @@ parent node is the hash of the combined values of its separator and its left and
 right children.
 
 An inclusion proof is given by providing the leaf value, along with the
-separator of each parent node and the value of each copath node along the search
-path. A non-inclusion proof is given by providing an inclusion proof that
-follows the path for the intended search key, but ends at a leaf for a different
-search key. In either case, the proof is verified by hashing together the leaf
-with the separators and copath values and checking that the result equals the
-root value of the tree.
+separator of each parent node and the value of each copath node. A non-inclusion
+proof is given by providing an inclusion proof that follows the path for the
+intended search key, but ends at a leaf for a different search key. In either
+case, the proof is verified by hashing together the leaf with the separators and
+copath values and checking that the result equals the root value of the tree.
+
+### Choosing Separators
+
+Each node on a leaf's direct path adds one separator and one copath value to its
+inclusion proof. Transparency Logs can keep proofs small by choosing separators
+that are short, and by arranging parent nodes such that shorter separators are
+generally closer to the root.
+
+If `a` is the greatest search key in a parent node's left subtree and `b` is the
+least search key in its right subtree, then the shortest possible separator is
+the first `n+1` bytes of `b`, where `n` is the length of the longest common
+prefix of `a` and `b`.
+
+To decide when to rotate parent nodes, define the **cost** of a parent node as
+the size of a hash plus the encoded size of its separator. This approximates the
+number of bytes that the parent node adds to a proof. The **total cost** of the
+tree is the sum, over every parent node, of the parent's cost multiplied by the
+number of leaves below it. A lower total cost generally means that the average
+inclusion proof is smaller.
+
+After adding or removing a leaf, the Transparency Log visits each parent node on
+the leaf's direct path, from the bottom of the tree to the root. At each one, it
+performs the single or double rotation that most reduces the tree's total cost,
+or does nothing if no rotation reduces it. The effect of a rotation can be
+computed from only the costs of the two or three parent nodes being rotated and
+the number of leaves in the subtrees below them.
+
+This approach produces an average leaf depth that's approximately the logarithm
+of the number of leaves. The worst-case leaf depth with adversarial insertions
+depends on the type of cipher suite used:
+
+- When using one of the cipher suites defined for low-entropy labels, attackers
+  are unable to predict which search keys will be created in response to a
+  request. As a result, the worst-case leaf depth is the same as the
+  average-case leaf depth.
+- When using one of the cipher suites defined for high-entropy labels, attackers
+  are able to predict which search keys will be created in response to a
+  request. This allows them to submit only requests that disproportionately
+  affect a specific target leaf. A targeted leaf can be pushed up to 44% deeper
+  than the average leaf, corresponding to up to a 44% increase in the size of
+  inclusion proofs for that leaf.
+- When using one of the cipher suites defined for public labels, the same
+  worst-case leaf depth bound of 44% above average still holds. However, since
+  an attacker would fully control the search keys that are inserted in response
+  to a request, they can choose search keys that force the inclusion proofs for
+  a targeted leaf to contain arbitrarily long separators. To prevent this from
+  being an issue in practice, it's necessary to have either a length restriction
+  or a structural restriction on the labels that a Transparency Log will accept.
 
 ## Combined Tree
 
@@ -1471,13 +1515,13 @@ The hash algorithm is used to calculate intermediate and root values of hash
 trees. The signature algorithm is used for signatures from both the Service
 Operator and the Third Party, if one is present.
 
-The search key function is typically defined as a Verifiable Random Function
-(VRF) to preserve the privacy of labels. However, some cipher suites defined in
-this document use the identity function as their search key function. These
-cipher suites provide no privacy for labels and are only suitable for
-applications where the set of labels in the Transparency Log is public. In
-these cipher suites, `Np` is 0 and `Configuration.search_key_public_key` is
-always empty.
+When applications have low-entropy labels that can easily be guessed, the search
+key function is typically defined as a Verifiable Random Function (VRF). In this
+case, `Configuration.search_key_public_key` contains the VRF public key and `Np`
+is the size of the VRF proof. When applications have high-entropy or public
+labels where guessing them is not a concern, the search key function is
+typically defined as a hash function or as the identity function. In these
+cases, `Configuration.search_key_public_key` is empty and `Np` is 0.
 
 Throughout the document, `Hash.Nh` denotes the output length in bytes of the
 current cipher suite's hash function.
@@ -1734,11 +1778,11 @@ information in compliance with privacy laws, discussed further in {{ARCH}}.
 
 Each label-version pair corresponds to a unique search key in the prefix tree.
 This search key is the output of executing the search key function, with the
-private key corresponding to `Configuration.search_key_public_key`, on the
-label-version pair's search key input. The search key input is the label with
-each `0x00` byte replaced by the two bytes `0x00 0xFF`, followed by the two
-bytes `0x00 0x00`, followed by the version encoded as a 4-byte big-endian
-integer.
+private key corresponding to `Configuration.search_key_public_key` if the
+function requires one, on the label-version pair's search key input. The search
+key input is the label with each `0x00` byte replaced by the two bytes `0x00
+0xFF`, followed by the two bytes `0x00 0x00`, followed by the version encoded as
+a 4-byte big-endian integer.
 
 When the search key function is the identity function, this places all versions
 of a label next to each other in the prefix tree, and labels that share a prefix
@@ -1917,6 +1961,14 @@ search path enters, in left-to-right order: if a node is present in the root's
 left subtree, its value is listed before any values from nodes that are in the
 root's right subtree, and so on recursively.
 
+Each separator is provided without any prefix that can be inferred from the
+separators above it. If a parent node is in the right subtree of one ancestor
+and the left subtree of another, then its separator falls between the separators
+of the nearest such ancestors, `lo` and `hi` respectively. The separator
+therefore starts with the longest common prefix of `lo` and `hi`, and this
+prefix is omitted from its entry in `separators`. If a parent node does not have
+both types of ancestor, its separator is provided in full.
+
 If the prefix tree is empty, `results`, `separators`, and `elements` are all
 empty, no search key is included, and the root value is an all-zero byte string
 of length `Hash.Nh`. Otherwise, the proof is verified by computing the root
@@ -1937,7 +1989,9 @@ walk(lookups, depth, lo, hi):    # lo and hi may be unbounded
       equal to leaf.search_key
     verify that lo <= leaf.search_key < hi
     return Hash(0x02 || leaf)
-  s = the next value from separators
+  prefix = the longest common prefix of lo and hi, or the empty string if
+           either is unbounded
+  s = prefix || the next value from separators
   verify that lo < s < hi
   left = walk(lookups whose search key is less than s, depth + 1, lo, s)
   right = walk(lookups whose search key is greater than or equal to s,
@@ -2852,7 +2906,8 @@ leaves in `removed` are dropped and the leaves in `added` are inserted in order,
 the units are exactly the leaves and unmodified subtrees of the new prefix tree.
 The `depths` field contains the depth of each unit in the new prefix tree, in
 left-to-right order. The `separators` field contains the separator between each
-pair of adjacent units, in left-to-right order.
+pair of adjacent units, in left-to-right order. Unlike in `proof`, these
+separators are always provided in full.
 
 The `proof` field contains a batch lookup proof in the previous log entry's
 prefix tree for all search keys referenced by `added`, `removed`, or `leaves`.
@@ -2947,18 +3002,23 @@ again.
 # Cipher Suite Definitions
 
 This section defines the cipher suites that are initially registered in
-{{kt-cipher-suites}}. Cipher suites with a name ending in `_PUBLIC` are only
-suitable for applications where labels are public.
+{{kt-cipher-suites}}.
 
-KT_128_SHA256_P256 is as follows:
+## Low-Entropy Label
+
+The cipher suites in this section are suitable for applications where labels are
+private, including when labels may be easy to guess. The search key function is
+a VRF, which prevents outside parties from checking whether a search key
+corresponds to a given label.
+
+KT_128_SHA256_MLDSA44_P256 is as follows:
 
 - The hash algorithm is SHA-256, as defined in {{SHS}}.
   - `Hash.Nh` is 32.
-- The signature algorithm is ECDSA over the NIST curve P-256, as defined in
-  {{DSS}}. Messages are hashed with SHA-256 before being signed. Public keys are
-  encoded as an uncompressed point as defined in Section 2.3.3 of {{SEC1}}.
-  Signatures are encoded as the concatenation of two 32-byte big-endian
-  integers r and s.
+- The signature algorithm is ML-DSA as defined in
+  {{!MLDSA=DOI.10.6028/NIST.FIPS.204}}, with the parameter set ML-DSA-44. The
+  context string is empty and the pre-hash variant is not used. Public key and
+  signature encodings are as defined in {{MLDSA}}.
 - The search key function is ECVRF-P256-SHA256-TAI as defined in {{!RFC9381}}.
   The search key is the VRF output `beta_string` and the search key proof is the
   VRF proof `pi_string`. Proofs are verified with `validate_key` set to TRUE.
@@ -2969,89 +3029,77 @@ KT_128_SHA256_P256 is as follows:
 - `Kc` is the byte sequence equal to the hex-encoded string
   `d821f8790d97709796b4d7903357c3f5`.
 
-KT_128_SHA256_Ed25519 is the same as KT_128_SHA256_P256, except that:
+KT_128_SHA256_MLDSA44_Ed25519 is the same as KT_128_SHA256_MLDSA44_P256, except
+that:
 
-- The signature algorithm is Ed25519 as defined in {{!RFC8032}}. Public key and
-  signature encodings are as defined in {{RFC8032}}.
 - The search key function is ECVRF-EDWARDS25519-SHA512-TAI as defined in
   {{!RFC9381}}. The search key is the first 32 bytes of the VRF output
   `beta_string` and the search key proof is the VRF proof `pi_string`. Proofs
   are verified with `validate_key` set to TRUE. Public keys are encoded as
-  defined in {{Section 5.1.2 of RFC8032}}.
+  defined in {{Section 5.1.2 of !RFC8032}}.
   - `Np` is 80.
 
-KT_128_SHA256_MLDSA44 is the same as KT_128_SHA256_Ed25519, except that:
-
-- The signature algorithm is ML-DSA as defined in
-  {{!MLDSA=DOI.10.6028/NIST.FIPS.204}}, with the parameter set ML-DSA-44. The
-  context string is empty and the pre-hash variant is not used. Public key and
-  signature encodings are as defined in {{MLDSA}}.
-
-While signatures in KT_128_SHA256_MLDSA44 are intended to be secure against an
+While signatures in these cipher suites are intended to be secure against an
 attacker with a quantum computer, the privacy of labels is not. Such an attacker
 can recover the private key of the search key function and use it to test
 guesses for the label of any prefix tree leaf it has observed, including leaves
 it observed before having access to a quantum computer.
 
-KT_128_SHA256_P256_PUBLIC is the same as KT_128_SHA256_P256, except that:
+## High-Entropy Label
 
-- The search key function is the identity function.
+The cipher suites in this section are only suitable for applications where every
+label has enough entropy that guessing it is infeasible, such as when labels are
+identifiers containing at least 128 bits of randomness. The search key function
+is the cipher suite's hash algorithm, so anyone that knows or guesses a label is
+able to compute its search keys and recognize them in the prefix tree.
+
+Outside parties are able to predict the search keys of any labels that they
+choose. As such, the Transparency Log needs to actively balance the prefix tree
+as described in {{prefix-tree}}.
+
+KT_128_SHA256_MLDSA44_HIGH_ENTROPY is the same as KT_128_SHA256_MLDSA44_P256,
+except that:
+
+- The search key function is SHA-256, as defined in {{SHS}}.
   - `Np` is 0.
 
-KT_128_SHA256_Ed25519_PUBLIC is the same as KT_128_SHA256_Ed25519, except that:
-
-- The search key function is the identity function.
-  - `Np` is 0.
-
-KT_128_SHA256_MLDSA44_PUBLIC is the same as KT_128_SHA256_MLDSA44, except that:
-
-- The search key function is the identity function.
-  - `Np` is 0.
-
-KT_192_SHA384_P384_PUBLIC is the same as KT_128_SHA256_P256_PUBLIC, except that:
-
-- The hash algorithm is SHA-384, as defined in {{SHS}}.
-  - `Hash.Nh` is 48.
-- The signature algorithm is ECDSA over the NIST curve P-384, as defined in
-  {{DSS}}. Messages are hashed with SHA-384 before being signed. Public keys are
-  encoded as an uncompressed point as defined in Section 2.3.3 of {{SEC1}}.
-  Signatures are encoded as the concatenation of two 48-byte big-endian
-  integers r and s.
-- `Nc` is 24.
-
-KT_192_SHA384_Ed448_PUBLIC is the same as KT_192_SHA384_P384_PUBLIC, except
-that:
-
-- The signature algorithm is Ed448 as defined in {{!RFC8032}}, with an empty
-  context string. Public key and signature encodings are as defined in
-  {{RFC8032}}.
-
-KT_192_SHA384_MLDSA65_PUBLIC is the same as KT_128_SHA256_MLDSA44_PUBLIC, except
-that:
+KT_192_SHA384_MLDSA65_HIGH_ENTROPY is the same as
+KT_128_SHA256_MLDSA44_HIGH_ENTROPY, except that:
 
 - The hash algorithm is SHA-384, as defined in {{SHS}}.
   - `Hash.Nh` is 48.
 - The ML-DSA parameter set is ML-DSA-65.
+- The search key function is SHA-384, as defined in {{SHS}}.
 - `Nc` is 24.
 
-KT_256_SHA512_P521_PUBLIC is the same as KT_192_SHA384_P384_PUBLIC, except that:
-
-- The hash algorithm is SHA-512, as defined in {{SHS}}.
-  - `Hash.Nh` is 64.
-- The signature algorithm is ECDSA over the NIST curve P-521, as defined in
-  {{DSS}}. Messages are hashed with SHA-512 before being signed. Public keys are
-  encoded as an uncompressed point as defined in Section 2.3.3 of {{SEC1}}.
-  Signatures are encoded as the concatenation of two 66-byte big-endian
-  integers r and s.
-- `Nc` is 32.
-
-KT_256_SHA512_MLDSA87_PUBLIC is the same as KT_192_SHA384_MLDSA65_PUBLIC, except
-that:
+KT_256_SHA512_MLDSA87_HIGH_ENTROPY is the same as
+KT_192_SHA384_MLDSA65_HIGH_ENTROPY, except that:
 
 - The hash algorithm is SHA-512, as defined in {{SHS}}.
   - `Hash.Nh` is 64.
 - The ML-DSA parameter set is ML-DSA-87.
+- The search key function is SHA-512, as defined in {{SHS}}.
 - `Nc` is 32.
+
+## Public Label
+
+The cipher suites in this section provide no privacy for labels and are only
+suitable for applications where labels are public.
+
+KT_128_SHA256_MLDSA44_PUBLIC is the same as KT_128_SHA256_MLDSA44_HIGH_ENTROPY,
+except that:
+
+- The search key function is the identity function.
+
+KT_192_SHA384_MLDSA65_PUBLIC is the same as KT_192_SHA384_MLDSA65_HIGH_ENTROPY,
+except that:
+
+- The search key function is the identity function.
+
+KT_256_SHA512_MLDSA87_PUBLIC is the same as KT_256_SHA512_MLDSA87_HIGH_ENTROPY,
+except that:
+
+- The search key function is the identity function.
 
 
 # Security Considerations
@@ -3102,7 +3150,8 @@ authentication for both parties.
 
 As mentioned in {{Section 8.2 of ARCH}}, a Transparency Log may obscure the size
 of its user base and the rate at which labels are updated by inserting random
-leaves, referred to as padding, into the prefix tree. When using a VRF-based cipher suite, padding leaves added to a
+leaves, referred to as padding, into the prefix tree. When using a cipher suite
+from {{low-entropy-label}} or {{high-entropy-label}}, padding leaves added to a
 Transparency Log's prefix tree are indistinguishable from leaves added in
 response to "real" activity. However, these leaves may become distinguishable
 when they are removed, if the Transparency Log removes padding leaves
@@ -3172,12 +3221,14 @@ follow the naming convention:
 
 ~~~ tls-presentation
 uint16 CipherSuite;
-CipherSuite KT_LVL_HASH_SIG = VALUE;
+CipherSuite KT_LVL_HASH_SIG_VRF = VALUE;
+CipherSuite KT_LVL_HASH_SIG_HIGH_ENTROPY = VALUE;
 CipherSuite KT_LVL_HASH_SIG_PUBLIC = VALUE;
 ~~~
 
-The `_PUBLIC` suffix is used for cipher suites that provide no privacy for
-labels.
+The `_HIGH_ENTROPY` suffix is used for cipher suites that only provide privacy
+for labels that are infeasible to guess. The `_PUBLIC` suffix is used for cipher
+suites that provide no privacy for labels.
 
 The columns in the registry are as follows:
 
@@ -3206,21 +3257,18 @@ The columns in the registry are as follows:
 
 Initial contents:
 
-| Value           | Name                         | R | Ref      |
-|:----------------|:-----------------------------|:--|:---------|
-| 0x0000          | RESERVED                     | - | RFC XXXX |
-| 0x0001          | KT_128_SHA256_P256           | Y | RFC XXXX |
-| 0x0002          | KT_128_SHA256_Ed25519        | Y | RFC XXXX |
-| 0x0003          | KT_128_SHA256_MLDSA44        | Y | RFC XXXX |
-| 0x0004          | KT_128_SHA256_P256_PUBLIC    | Y | RFC XXXX |
-| 0x0005          | KT_128_SHA256_Ed25519_PUBLIC | Y | RFC XXXX |
-| 0x0006          | KT_128_SHA256_MLDSA44_PUBLIC | Y | RFC XXXX |
-| 0x0007          | KT_192_SHA384_P384_PUBLIC    | Y | RFC XXXX |
-| 0x0008          | KT_192_SHA384_Ed448_PUBLIC   | Y | RFC XXXX |
-| 0x0009          | KT_192_SHA384_MLDSA65_PUBLIC | Y | RFC XXXX |
-| 0x000A          | KT_256_SHA512_P521_PUBLIC    | Y | RFC XXXX |
-| 0x000B          | KT_256_SHA512_MLDSA87_PUBLIC | Y | RFC XXXX |
-| 0xF000 - 0xFFFF | Reserved for Private Use     | - | RFC XXXX |
+| Value           | Name                               | R | Ref      |
+|:----------------|:-----------------------------------|:--|:---------|
+| 0x0000          | RESERVED                           | - | RFC XXXX |
+| 0x0001          | KT_128_SHA256_MLDSA44_P256         | Y | RFC XXXX |
+| 0x0002          | KT_128_SHA256_MLDSA44_Ed25519      | Y | RFC XXXX |
+| 0x0003          | KT_128_SHA256_MLDSA44_HIGH_ENTROPY | Y | RFC XXXX |
+| 0x0004          | KT_192_SHA384_MLDSA65_HIGH_ENTROPY | Y | RFC XXXX |
+| 0x0005          | KT_256_SHA512_MLDSA87_HIGH_ENTROPY | Y | RFC XXXX |
+| 0x0006          | KT_128_SHA256_MLDSA44_PUBLIC       | Y | RFC XXXX |
+| 0x0007          | KT_192_SHA384_MLDSA65_PUBLIC       | Y | RFC XXXX |
+| 0x0008          | KT_256_SHA512_MLDSA87_PUBLIC       | Y | RFC XXXX |
+| 0xF000 - 0xFFFF | Reserved for Private Use           | - | RFC XXXX |
 
 ## KT Designated Expert Pool {#de}
 
